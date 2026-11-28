@@ -1088,9 +1088,9 @@ reads a section of the hosts' configuration at start, or projects a value (`AppC
 **Behavior:**
 - A `"$LOCK"` is a build input: the builder removes it before anything reads the configuration, it is never projected.
 - A value restricted to `Compile` is burnt: it is not written in the host's `appsettings.json` (except a value that is an
-  item of an array: its removal would shift the next ones), it is in the generated code (`CompiledConfiguration`,
-  CK.AppIdentity), and CK.AppHost adds it after the other configuration sources, before the resolution of a fleet's
-  placeholders. A configured value that differs, or a value that a lock covers without being burnt, is ignored with a
+  item of an array: its removal would shift the next ones), it is in the generated code (the `CompiledConfiguration` of
+  the generated map: `IStObjMap` is an `ICKomposableMap`, CK.AppBuilder.Abstractions), and CK.AppHost adds it after the
+  other configuration sources, before the resolution of a fleet's placeholders. A configured value that differs, or a value that a lock covers without being burnt, is ignored with a
   warning (the values are never logged). A literal pattern that matches no value burns its absence.
 - The build fails on an invalid level or pattern, a locked value that no code declares (`"Logging"`, `"CK-Monitoring"`:
   not declared yet), a level above the capability of the code (`"Run"` on a value read at start). In the central
@@ -1100,7 +1100,8 @@ reads a section of the hosts' configuration at start, or projects a value (`AppC
 - A changed `"$LOCK"` changes the signature of the generated code: the engine runs again.
 
 **Check:** the build succeeds; a locked value is not in the host's `appsettings.json` and is in its generated code
-(`CompiledConfiguration_CK`). CK-Sample-AspNetAuth locks Auth3's connection string this way.
+(the `_compiledConfiguration` of `CK.StObj.GeneratedRootContext` in `$StObjGen/G0.cs`). CK-Sample-AspNetAuth locks
+Auth3's connection string this way.
 
 ## U19. The run properties and the dynamic configuration
 
