@@ -48,6 +48,7 @@ the **Behavior** and a **Check**.
 | [U35](#u35-the-typescript-client-feature) | The "TypeScript" client feature (`TypeScriptClientFeature`, CK.TypeScript): a TypeScript client declares it with the TypeScript keys of its build (`TypeScriptClientConfiguration`, all `[Compile]`); "NgApp" requires it and keeps its web build (`NgAppConfiguration`: `RequestPath`, `DevServerPort`); the engine writes the `ProjectPath` and the `Facts` of a client; `ClientInfo` and `ClientDirectory` are gone | **Yes:** configuration (the TypeScript keys of `"NgApp"` move to `"TypeScript"`), the code that reads `ClientInfo` |
 | [U36](#u36-optionalalsoregistertype) | `[OptionalAlsoRegisterType<T>]` (CK.Abstractions): a type brings another one with it when it can (an excluded target is not added, the target keeps its optionality) | No (new) |
 | [U37](#u37-the-poco-union-types-are-gone) | The Poco union types (`[UnionType]`, `IUnionPocoType`, `PocoTypeKind.UnionType`) are removed: never used | Yes |
+| [U38](#u38-ipocodirectory-is-gone-the-poco-type-system-describes-the-families) | The setup time `IPocoDirectory` is removed: the Poco type system describes the families, `PocoStubs` gives the stub classes (code generators only) | Yes |
 
 ## U1. The builder's configuration: `ckonf.json` (the hosts' `appsettings.json` are projections)
 
@@ -2360,6 +2361,41 @@ handled the union types (a visitor, a name map, a code generator) drops that cas
 **Check:** none of the names of Detect is left; the engine runs. CK-TypeScript (`FullTSTests`, `IWithDefaults`) is
 migrated this way.
 
+## U38. `IPocoDirectory` is gone: the Poco type system describes the families
+
+The setup time `IPocoDirectory` (CK.StObj.Runtime: `IPocoFamilyInfo`, `IPocoInterfaceInfo`, `IPocoPropertyInfo`), a first
+discovery of the Poco families that fed the type system, is removed: the `IPocoTypeSystem` describes the families
+(`PocoTypeSystemBuilder` discovers them). The run time `PocoDirectory` (CK.StObj.Model: `Create<T>()`, `Find`) doesn't
+change. This concerns the code generators only.
+
+**Detect:** `IPocoDirectory`, `IPocoFamilyInfo`, `IPocoInterfaceInfo`, `IPocoPropertyInfo`, `GetPocoDirectory()`,
+`IPrimaryPocoType.FamilyInfo`, `IPrimaryPocoField.Property`, `IPocoTypeSystem.PocoDirectory`, an `IPocoDirectory`
+parameter of a code generator.
+
+**Do:**
+- The family of a Poco: `IPrimaryPocoType` (`SecondaryTypes`, `AbstractTypes`, `Fields`, and its new
+  `ClosureInterface`, `IsClosedPoco`, `ExternallyImplementedProperties`); the families of an abstract Poco:
+  `IAbstractPocoType.PrimaryPocoTypes` (instead of `OtherInterfaces`); a type: `IPocoTypeSystem.FindByType`.
+- The declared properties of a field: `IPrimaryPocoField.DeclaredProperties` (instead of `Property.DeclaredProperties`).
+- The stub classes of a family (for `FindOrCreateAutoImplementedClass`): `PocoStubs` (CK.StObj.Runtime), from
+  `IDynamicAssembly.GetPocoStubs()` or the `ServiceContainer` of the run: `GetPocoClass( primary )`,
+  `GetPocoFactoryClass( primary )`, `TryFind( pocoInterface, out primary, out pocoClass )`. From CK-Database's
+  `SqlCallableAttributeImpl` (`.SourceGen.cs`, `.SqlCallContextInfo.cs`):
+
+  ```csharp
+  SqlParameterHandlerList sqlParamHandlers = new SqlParameterHandlerList( sqlObject, dynamicAssembly.GetPocoStubs() );
+  ```
+
+  ```csharp
+  pocoMappedType = poco.TryFind( param.ParameterType, out _, out var pocoClass ) ? pocoClass : null;
+  ```
+
+**Behavior:** the checks of the Poco families keep their messages. A Poco type of a SQL procedure that is not a Poco of
+the App is an error (it was a `NullReferenceException`).
+
+**Check:** none of the names of Detect is left; the engine runs. CK-Cris, CK-Cris-TypeScript, CK-TypeScript and
+CK-Database are migrated this way.
+
 ## The final checklist
 
 1. Every builder has a `ckonf.json` (its `"App"` or `"Apps"` with the keys of their party directly in them, the client
@@ -2423,3 +2459,4 @@ migrated this way.
 32. An `[AlsoRegisterType<T>]` whose target may be excluded, or must stay optional, is an
     `[OptionalAlsoRegisterType<T>]` (U36).
 33. No `[UnionType]`, `IUnionPocoType` nor `PocoTypeKind.UnionType` is left (U37).
+34. No `IPocoDirectory` (nor its infos, `GetPocoDirectory()`, `FamilyInfo`) is left: the type system and `PocoStubs` (U38).
