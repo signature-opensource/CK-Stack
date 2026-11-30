@@ -30,7 +30,7 @@ the **Behavior** and a **Check**.
 | [U17](#u17-the-fleets-and-the-templates-of-parties) | The fleets and the templates of parties: `"InstanceCount"`/`"Instances"` on an App (one process per instance, `--Instance`) or on an entry of `"Parties"` (a tenant domain or a remote per instance), the `{Index}`/`{Name}` placeholders; `"MaxInstanceCount"` opens a fleet to dynamic instances, enlisted by approval, and a tenant template to run-time tenants; a local party runs in one process at a time; `ICoreKeyStore.DeleteAllKeys` | Yes (a custom `ICoreKeyStore`); behavior |
 | [U18](#u18-the-configuration-levels-and-lock) | The configuration levels (`[Compile]`, `[Init]`, `[Run]`): the `[Compile]` values of a model and the values that a `"$LOCK"` in `ckonf.json` restricts to `Compile` are burnt in the generated code, not in the host's `appsettings.json` (a secret by its handle); a package restricts the values of a kind of party (`[ConfigurationLock]`: KeyManagement's `AutoTrustKey` is `Never` on an Opened remote template, checked at build time) | Behavior (an Opened remote template with another `AutoTrustKey` fails the build) |
 | [U19](#u19-the-run-properties-and-the-dynamic-configuration) | The run properties: `[ConfigurationSection]` on an App singleton, `[Run]` on its properties; CK.Cris.DynamicConfiguration initializes them from the configuration and changes them by a command (CK.IO.DynamicConfiguration), CK.AppIdentity.DynamicConfiguration keeps the changes; `CrisExecutionHost.ParallelRunnerCount` is one | No (new) |
-| [U20](#u20-the-secrets) | The secrets: a secret in `ckonf.json` is a handle `{ "$SECRET": "<Name>" }`, projected (or burnt) as is; the host resolves it at start from the configuration key `Secrets:<Name>` (`#Dev/Secrets.json` in development); `[ConfigurationSecret]`, `AppConfiguration.AddSecretKey`; the "SqlServer" aspect accepts a handle | No (new); `SqlServerAspect.Databases` items are `SqlServerAspect.DatabaseConfiguration` |
+| [U20](#u20-the-secrets) | The secrets: a secret in `ckonf.json` is a handle `{ "$SECRET": "<Name>" }`, projected as is (a secret of the Compile level: its value burnt by the build); the host resolves it at start from the configuration key `Secrets:<Name>` (`#Dev/Secrets.json` in development); `[ConfigurationSecret]`, `AppConfiguration.AddSecretKey`; the "SqlServer" aspect accepts a handle | No (new); `SqlServerAspect.Databases` items are `SqlServerAspect.DatabaseConfiguration` |
 | [U21](#u21-the-scheme-families-are-options-of-the-authcenter) | The scheme families of the AuthCenter are its options: `AuthCenterOidcOption` ("Oidc"), `AuthCenterPasskeyOption` ("Passkey"), `AuthCenterPasswordOption` ("Password": the "Basic" scheme), `AuthCenterWeakOption` ("Weak"), `IAuthCenterSchemeFamilyOption`; a scheme is available only through an enabled family and its provider; the family feature drivers, `IAuthCenterSchemeConfiguration` and `LocalAuthCenter.GetSchemeSettings` are gone | Yes (an AuthCenter references the families of its logins, a family of its own, a test that registers the family types); configuration (`"AuthCenterOidc"`/`"AuthCenterPasskey"` keys) |
 | [U22](#u22-the-payload-of-the-oidc-login-provider-is-an-ioidcloginpayload) | The payload of the "Oidc" login provider implements `IOidcLoginPayload` (CK.AuthenticationInfo.Oidc, CK-Auth-Abstractions): the AuthCenter fills it without reflection and checks it when a login starts | Yes (an "Oidc" login provider of its own) |
 | [U23](#u23-the-deployments) | The deployments: the folders of `Deployment/` next to the central `ckonf.json` (`#Production`, `Paris/Shop/#Staging`) are overlays of it (JSON Merge Patch, `"$BASE"`), merged in `ckonf.merged.json` by every builder run; the values per deployment (`"$PER_DEPLOYMENT"`, `[ConfigurationPerDeployment]`, the HttpEndpoint's `Urls`, the Transport's `ListeningAddress`, the address of a remote and of a link) must be written by each deployment | No (new); behavior (a deployment that inherits a value per deployment fails the build) |
@@ -1127,8 +1127,7 @@ reads a section of the hosts' configuration at start, or projects a value (`AppC
   party and of the client features: `AppConfiguration.AddCompileValue`): the build reads them (the Compile view of the
   model: `ConfigurationModelReader.TryReadCompileView<T>`, its other values at their defaults, not validated), they are
   not in the host's `appsettings.json`, and the model gets them at run time from the generated code, as the other burnt
-  values. A `[Compile]` secret burns its handle (`"<path>:$SECRET": "<Name>"`, resolved by the host at start: U20),
-  never its value. At run time a `[Compile]` value is a key of the model like the others: a test without builder
+  values. A `[Compile]` secret is resolved by the build and its value is burnt in the binary (U20). At run time a `[Compile]` value is a key of the model like the others: a test without builder
   configures it (`c["Local:PartyClient:App:NgApp:RequestPath"] = "/"`).
 - The build fails on an invalid level or pattern, a locked value that no code declares (`"Logging"`, `"CK-Monitoring"`:
   their `[assembly: ConfigurationAnchor]`, U34, declares them for the tools, not for a `"$LOCK"`), a level above the
@@ -1247,8 +1246,19 @@ with `Password=`); secrets in the user-secrets of a host (`UserSecretsId` in its
    `AppConfiguration.ProjectValue( "<path>:$SECRET", name, "<origin>:$SECRET" )`.
 
 **Behavior:**
-- The handle is projected as is in the host's `appsettings.json`; a `"$LOCK"` to `Compile` on the value burns the handle,
-  never a value, and so does a `[Compile]` secret of a model (U18).
+- The handle is projected as is in the host's `appsettings.json`.
+- **A secret of the Compile level** (a `"$LOCK"` to `Compile` on the value, a `[Compile]` secret of a model: U18) is
+  resolved by the build and **its value is burnt in the binary**: whoever has the binary has the secret, changing it
+  needs a build (a warning says so). Its handle is neither projected nor listed in the manifest of a deployment. The
+  development build reads it from `#Dev/Secrets.json`; the build of a deployment from the folder named by the
+  `CK_SECRETS_DIRECTORY` environment variable (a file per secret, `__` separating the segments of its name, as the host
+  reads it: `ConfigurationSecret.TryReadDirectory`). A missing secret fails the build (a missing optional one leaves its
+  path absent), so does a name with the placeholders of a fleet. A deployment that must not burn a secret removes the
+  `"$LOCK"` in its overlay (`"$LOCK": null`): from CK-Sample-AspNetAuth's `Deployment/#Production/ckonf.json`:
+
+  ```jsonc
+  "Aspects": { "SqlServer": { "DefaultDatabaseConnectionString": { "$SECRET": "Auth3:Database" }, "$LOCK": null } },
+  ```
 - The host (CK.AppHost) resolves every handle after the burnt values and the instance of a fleet, through a last
   configuration source: the code reads the value at the path of the handle. A missing secret fails the start, with all
   the missing names at once; a value is never logged.
@@ -2112,7 +2122,7 @@ its options. The type set of a party or a client (`"Types"`, `"ExcludedTypes"`) 
   `DisableServerCertificateValidation`), its option "Retry" (`true` or its section, `CrisHttpSenderRetryConfiguration`);
   a remote that declares it is configured as before.
 - **The configurator** describes the model of a type (one JSON Schema per configurable type), each key with its level (a
-  `[Compile]` key is fixed by the build; a `[Compile]` secret is a name burnt in the binary, never its value).
+  `[Compile]` key is fixed by the build; a `[Compile]` secret is "burnt in the binary", its value included).
 
 **Check:** the builders run; the parties start without "Unknown key" warnings in `#Dev`; no driver reads its section by
 hand. CK-Sample-AspNetAuth, CK-Configurator (the `#Production` desktop deployment), the samples of CK-Ng-Admin,
