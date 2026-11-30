@@ -1,7 +1,7 @@
 {
   "StackUrl": "https://github.com/signature-opensource/CK-Stack",
   "World": "CK",
-  "Version": "2026.11.27--ci.0",
+  "Version": "2026.11.30--ci.0",
   "IsDeprecated": false,
   "Repositories": [
     {
@@ -543,7 +543,7 @@
     },
     {
       "Url": "https://github.com/signature-opensource/CK-Ng-Admin",
-      "Id": "1vfvAIBNis8",
+      "Id": "FefQ9dVRzhY",
       "Packages": [
         "CK.Ng.Admin@3.0.0--ci.19",
         "CK.Ng.Admin.UserManagement@3.0.0--ci.19",
@@ -596,18 +596,18 @@
       "Url": "https://github.com/signature-opensource/CK-Observable-Domain",
       "Id": "pgaWA85SAcM",
       "Packages": [
-        "CK.IO.ObservableDevice@21.0.0--ci.16",
-        "CK.Ng.ObservableDomain.SignalR@21.0.0--ci.16",
-        "CK.Ng.ObservableDomain.WebSocket@21.0.0--ci.16",
-        "CK.Observable.Cris@21.0.0--ci.16",
-        "CK.Observable.Device@21.0.0--ci.16",
-        "CK.Observable.Domain@21.0.0--ci.16",
-        "CK.Observable.League@21.0.0--ci.16",
-        "CK.Observable.PersistentDomainDriver@21.0.0--ci.16",
-        "CK.Observable.SignalRWatcher@21.0.0--ci.16",
-        "CK.Observable.WebSocketWatcher@21.0.0--ci.16",
-        "CK.TS.ObservableDomain@21.0.0--ci.16",
-        "CK.TS.ObservableDomain.DualCasing@21.0.0--ci.16"
+        "CK.IO.ObservableDevice@21.0.0--ci.17",
+        "CK.Ng.ObservableDomain.SignalR@21.0.0--ci.17",
+        "CK.Ng.ObservableDomain.WebSocket@21.0.0--ci.17",
+        "CK.Observable.Cris@21.0.0--ci.17",
+        "CK.Observable.Device@21.0.0--ci.17",
+        "CK.Observable.Domain@21.0.0--ci.17",
+        "CK.Observable.League@21.0.0--ci.17",
+        "CK.Observable.PersistentDomainDriver@21.0.0--ci.17",
+        "CK.Observable.SignalRWatcher@21.0.0--ci.17",
+        "CK.Observable.WebSocketWatcher@21.0.0--ci.17",
+        "CK.TS.ObservableDomain@21.0.0--ci.17",
+        "CK.TS.ObservableDomain.DualCasing@21.0.0--ci.17"
       ]
     },
     {
@@ -947,6 +947,7 @@
             "Repositories": [
               "2fEdV71a5BA",
               "rzheU9-ntBE",
+              "FefQ9dVRzhY",
               "3V-iEa54gBg",
               "eLi2pYsCiiI",
               "KQePC1Po0Cw",
@@ -999,7 +1000,6 @@
               "71gdiDvLOsE",
               "pgaWA85SAcM",
               "nLIakHlCJcc",
-              "1vfvAIBNis8",
               "HbMnF2Wm8NA",
               "tKz0kTr_l9Q",
               "3R_O8Z_c79U",
@@ -1033,6 +1033,7 @@
             "Repositories": [
               "2fEdV71a5BA",
               "rzheU9-ntBE",
+              "FefQ9dVRzhY",
               "3V-iEa54gBg",
               "eLi2pYsCiiI",
               "KQePC1Po0Cw",
@@ -1084,7 +1085,6 @@
               "71gdiDvLOsE",
               "pgaWA85SAcM",
               "nLIakHlCJcc",
-              "1vfvAIBNis8",
               "HbMnF2Wm8NA",
               "tKz0kTr_l9Q",
               "3R_O8Z_c79U",
@@ -1119,6 +1119,7 @@
               "NRzmaNIsfgE",
               "2fEdV71a5BA",
               "rzheU9-ntBE",
+              "FefQ9dVRzhY",
               "3V-iEa54gBg",
               "eLi2pYsCiiI",
               "Ajd6n0XKyi0",
@@ -1159,7 +1160,6 @@
               "71gdiDvLOsE",
               "pgaWA85SAcM",
               "nLIakHlCJcc",
-              "1vfvAIBNis8",
               "HbMnF2Wm8NA",
               "3R_O8Z_c79U",
               "vukgP5V2utw",
@@ -1201,6 +1201,7 @@
               "NRzmaNIsfgE",
               "2fEdV71a5BA",
               "rzheU9-ntBE",
+              "FefQ9dVRzhY",
               "3V-iEa54gBg",
               "eLi2pYsCiiI",
               "KQePC1Po0Cw",
@@ -1255,7 +1256,6 @@
               "71gdiDvLOsE",
               "pgaWA85SAcM",
               "nLIakHlCJcc",
-              "1vfvAIBNis8",
               "HbMnF2Wm8NA",
               "3R_O8Z_c79U",
               "vukgP5V2utw",
@@ -1288,6 +1288,7 @@
             "Repositories": [
               "2fEdV71a5BA",
               "rzheU9-ntBE",
+              "FefQ9dVRzhY",
               "3V-iEa54gBg",
               "eLi2pYsCiiI",
               "KQePC1Po0Cw",
@@ -1340,7 +1341,6 @@
               "71gdiDvLOsE",
               "pgaWA85SAcM",
               "nLIakHlCJcc",
-              "1vfvAIBNis8",
               "HbMnF2Wm8NA",
               "tKz0kTr_l9Q",
               "3R_O8Z_c79U",
@@ -1374,6 +1374,7 @@
             "Repositories": [
               "2fEdV71a5BA",
               "rzheU9-ntBE",
+              "FefQ9dVRzhY",
               "3V-iEa54gBg",
               "eLi2pYsCiiI",
               "KQePC1Po0Cw",
@@ -1426,7 +1427,6 @@
               "71gdiDvLOsE",
               "pgaWA85SAcM",
               "nLIakHlCJcc",
-              "1vfvAIBNis8",
               "HbMnF2Wm8NA",
               "tKz0kTr_l9Q",
               "3R_O8Z_c79U",
@@ -1460,6 +1460,7 @@
             "Repositories": [
               "2fEdV71a5BA",
               "rzheU9-ntBE",
+              "FefQ9dVRzhY",
               "3V-iEa54gBg",
               "eLi2pYsCiiI",
               "KQePC1Po0Cw",
@@ -1512,7 +1513,6 @@
               "71gdiDvLOsE",
               "pgaWA85SAcM",
               "nLIakHlCJcc",
-              "1vfvAIBNis8",
               "HbMnF2Wm8NA",
               "tKz0kTr_l9Q",
               "3R_O8Z_c79U",
@@ -1547,6 +1547,7 @@
               "NRzmaNIsfgE",
               "2fEdV71a5BA",
               "rzheU9-ntBE",
+              "FefQ9dVRzhY",
               "3V-iEa54gBg",
               "eLi2pYsCiiI",
               "KQePC1Po0Cw",
@@ -1586,7 +1587,6 @@
               "71gdiDvLOsE",
               "pgaWA85SAcM",
               "nLIakHlCJcc",
-              "1vfvAIBNis8",
               "HbMnF2Wm8NA",
               "3R_O8Z_c79U",
               "vukgP5V2utw",
@@ -1619,6 +1619,7 @@
             "Repositories": [
               "2fEdV71a5BA",
               "rzheU9-ntBE",
+              "FefQ9dVRzhY",
               "3V-iEa54gBg",
               "eLi2pYsCiiI",
               "KQePC1Po0Cw",
@@ -1671,7 +1672,6 @@
               "71gdiDvLOsE",
               "pgaWA85SAcM",
               "nLIakHlCJcc",
-              "1vfvAIBNis8",
               "HbMnF2Wm8NA",
               "tKz0kTr_l9Q",
               "3R_O8Z_c79U",
@@ -1703,17 +1703,17 @@
           {
             "Version": "10.0.12",
             "Repositories": [
-              "QYFVPZpqhqs",
-              "1vfvAIBNis8"
+              "FefQ9dVRzhY",
+              "QYFVPZpqhqs"
             ]
           },
           {
             "Version": "10.0.0",
             "Repositories": [
+              "FefQ9dVRzhY",
               "I2cylf2Ru0E",
               "QYFVPZpqhqs",
-              "NP5MBHbfHLE",
-              "1vfvAIBNis8"
+              "NP5MBHbfHLE"
             ]
           },
           {
@@ -1721,6 +1721,7 @@
             "Repositories": [
               "NRzmaNIsfgE",
               "rzheU9-ntBE",
+              "FefQ9dVRzhY",
               "3V-iEa54gBg",
               "KQePC1Po0Cw",
               "YVynyM1doTc",
@@ -1748,7 +1749,6 @@
               "uMHr66Cmiro",
               "71gdiDvLOsE",
               "nLIakHlCJcc",
-              "1vfvAIBNis8",
               "HbMnF2Wm8NA",
               "3R_O8Z_c79U",
               "vukgP5V2utw",
@@ -1771,6 +1771,7 @@
             "Repositories": [
               "NRzmaNIsfgE",
               "rzheU9-ntBE",
+              "FefQ9dVRzhY",
               "3V-iEa54gBg",
               "KQePC1Po0Cw",
               "YVynyM1doTc",
@@ -1795,7 +1796,6 @@
               "uMHr66Cmiro",
               "71gdiDvLOsE",
               "nLIakHlCJcc",
-              "1vfvAIBNis8",
               "HbMnF2Wm8NA",
               "3R_O8Z_c79U",
               "vukgP5V2utw",
