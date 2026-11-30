@@ -25,7 +25,7 @@ the **Behavior** and a **Check**.
 | [U12](#u12-the-fluid-aspect-is-gone) | The Fluid aspect is gone: the engine of a template package checks its templates | Yes (the builders and tests that configure it) |
 | [U13](#u13-pfeature-is-renamed-model) | "PFeature" is renamed "Model": `[IsModel]`, `[IsModelDefiner]`, `[RemoveModel]` | Yes (the `AssemblyInfo.cs` that use them) |
 | [U14](#u14-the-database-is-the-sqlserver-aspect-of-ckonfjson) | The database is the "SqlServer" AppContext aspect of `ckonf.json`; the aspects are types of the models; the required engines are checked | Yes (the builders, the run time connection string) |
-| [U15](#u15-globalization-is-an-app-aspect-of-ckonfjson) | Globalization is the "Globalization" App aspect of `ckonf.json`; its configuration classes are in CK.Globalization.StObj | Yes (a `CKSetup.xml` that names them) |
+| [U15](#u15-globalization-is-configured-in-ckonfjson) | Globalization is configured in `ckonf.json` (the "Globalization" singleton, U40): the engine configurations of a `CKSetup.xml` are gone | Yes (a `CKSetup.xml` that names them) |
 | [U16](#u16-the-central-configuration-of-a-solution) | The central configuration of a solution: a `ckonf.json` at the root of the repository describes its builders and the links between their parties, the builders' `ckonf.json` are generated from it | No (optional) |
 | [U17](#u17-the-fleets-and-the-templates-of-parties) | The fleets and the templates of parties: `"InstanceCount"`/`"Instances"` on an App (one process per instance, `--Instance`) or on an entry of `"Parties"` (a tenant domain or a remote per instance), the `{Index}`/`{Name}` placeholders; `"MaxInstanceCount"` opens a fleet to dynamic instances, enlisted by approval, and a tenant template to run-time tenants; a local party runs in one process at a time; `ICoreKeyStore.DeleteAllKeys` | Yes (a custom `ICoreKeyStore`); behavior |
 | [U18](#u18-the-configuration-levels-and-lock) | The configuration levels (`[Compile]`, `[Init]`, `[Run]`): the `[Compile]` values of a model and the values that a `"$LOCK"` in `ckonf.json` restricts to `Compile` are burnt in the generated code, not in the host's `appsettings.json` (a secret by its handle); a package restricts the values of a kind of party (`[ConfigurationLock]`: KeyManagement's `AutoTrustKey` is `Never` on an Opened remote template, checked at build time) | Behavior (an Opened remote template with another `AutoTrustKey` fails the build) |
@@ -50,6 +50,7 @@ the **Behavior** and a **Check**.
 | [U37](#u37-the-poco-union-types-are-gone) | The Poco union types (`[UnionType]`, `IUnionPocoType`, `PocoTypeKind.UnionType`) are removed: never used | Yes |
 | [U38](#u38-ipocodirectory-is-gone-the-poco-type-system-describes-the-families) | The setup time `IPocoDirectory` is removed: the Poco type system describes the families, `PocoStubs` gives the stub classes (code generators only) | Yes |
 | [U39](#u39-the-poco-type-system-is-built-and-locked-before-the-code-generation-ckpocoengine-ckenginecore) | The Poco type system is the package CK.Poco.Engine, locked before the code generation; the engine scopes are in CK.Engine.Core; `[RegisterPocoType]` and `[ExternalName]` move to CK.Abstractions (code generators only) | Behavior |
+| [U40](#u40-the-app-aspects-are-gone-the-singletons-of-an-app-globalization-is-one) | The App aspects are gone (`[AppAspect]`, `[AppAspectOption]`, `IAppAspectApply`, the `"Aspects"` of an App); the singletons of an App (`[ConfigurationSection]`) are configured in its `"Singletons"`; Globalization is the "Globalization" singleton (`GlobalizationConfiguration`, `ILocalePackageAttribute`, `[LocalePackage]`: the new package CK.Globalization.Abstractions, CK.Globalization.StObj is retired); the engine run receives the configuration of the AppContext (`RunAsync( ..., IConfiguration? )`), a handler reads a singleton with `AppGenContext.TryReadConfiguration` | **Yes:** the package reference, configuration (`"Singletons"`); behavior (Globalization applies in every App that references it) |
 
 ## U1. The builder's configuration: `ckonf.json` (the hosts' `appsettings.json` are projections)
 
@@ -147,10 +148,10 @@ guide) is gone: migrate.
    excludes is an error); its additions are added to the App.
 
 3. **Move the other BinPath settings:**
-   - `<Globalization ActiveCultures="fr, en" />` becomes an aspect of the App:
-     `"Aspects": { "Globalization": { "ActiveCultures": "fr, en" } }` (or an array of culture names). The aspects are
-     compile time, keyed by their name, in the App (its aspects) or at the root of `ckonf.json` (the aspects of the whole
-     builder); an aspect that no package handles is a build error ("No package handles the aspect ...");
+   - `<Globalization ActiveCultures="fr, en" />` becomes the "Globalization" singleton of the App:
+     `"Singletons": { "Globalization": { "ActiveCultures": "fr, en" } }` (or an array of culture names, U40). The aspects
+     are compile time, keyed by their name, at the root of `ckonf.json` (the aspects of the whole builder); an aspect
+     that no package handles is a build error ("No package handles the aspect ...");
    - the `Types` (with their `Kind`), `ExcludedTypes`, `Assemblies`, `DiscoverAssembliesFromPath`, `CompileOption`,
      `GenerateSourceFiles` of a `<BinPath>` become keys of the App (`"Types": [ { "Name": "...", "Kind": "IsScoped" } ]`).
 
@@ -173,7 +174,7 @@ guide) is gone: migrate.
 - **The host's `appsettings.json` is generated:** its first line is `// Generated from Front.Builder/ckonf.json: do not
   edit.`, it is written when it changes, without the comments (they are in the `ckonf.json`) and without the compile
   time keys (the type sets, the `[Compile]` values of the models: "TypeScript"'s and "NgApp"'s, burnt in the generated
-  code, U18; the `Aspects`, the App keys, its `Name`; a feature whose keys are all compile time is written `true`). **The keys of the party are in its
+  code, U18; the App keys, its `Name`; the `"Singletons"` are moved to the root of the file, U40; a feature whose keys are all compile time is written `true`). **The keys of the party are in its
   `"CK-AppIdentity"` section** (first), the other keys of the App follow as they are: the run time configuration is the
   one of the cris-auth guide (the user-secrets and the environment variables keep their `CK-AppIdentity:...` keys). Edit
   the `ckonf.json`, never the projection. The compile time choices are described next to it, in the host's
@@ -629,8 +630,7 @@ Two moves keep the package names:
   a `<PackageReference>` only takes the new version.
 - **The declarations of the configuration** are in **CK.AppBuilder.Abstractions** (CK-Abstractions, 32.0.0-0.uc): the
   configuration attributes of CK.Abstractions (`IConfigurableTypeAttribute`, `TypeActivation`, `[Configuration...]`),
-  `[ConfigurationModel]` and `IConfigurationModel`, the aspect declarations (`[AppContextAspect]`, `[AppAspect]`, their
-  options; `ICKomposableAppBuilder` is in CK.Engine.Configuration), `[PartyFeature]`, `[PartyFeatureOption]`,
+  `[ConfigurationModel]` and `IConfigurationModel`, the aspect declarations (`[AppContextAspect]`, its options; `ICKomposableAppBuilder` is in CK.Engine.Configuration), `[PartyFeature]`, `[PartyFeatureOption]`,
   `IPartyComponent`, `IApplicationIdentityFeatureDriver`, `IPartyComponentOption<TOwner>`, `[PartyClientFeature]`,
   `[PartyClientFeatureOption]` and `[PartyClientFact]` (its `IsValidKey` and `IsValidValue` are the rules of the facts).
   The namespaces don't change. CK.AppIdentity and CK.Engine.Configuration bring it: only a project that uses them
@@ -822,10 +822,10 @@ configuration key `AppIdentity:Local:SqlServer:DefaultDatabaseConnectionString`.
    `appsettings.json` (projected from `ckonf.json`); `AppIdentity:Local:SqlServer:...` never applied (the section is
    `CK-AppIdentity`).
 3. A model package that brings an aspect declares it: a package decorated with `[AppContextAspect( "Name", TypeActivation.X )]`
-   or `[AppAspect( "Name", TypeActivation.X )]` (CK.AppBuilder.Abstractions, namespace `CK.Setup`), whose constructor reads
-   its `IConfiguration` section and that implements `IAppContextAspectApply` or `IAppAspectApply` (CK.Engine.Configuration:
-   the `IAppContextAspect` and `IAppAspect` of CK.AppBuilder.Abstractions are markers), whose `Apply` configures the engine
-   (see the README of the App builder model, CK.Engine.Configuration).
+   (CK.AppBuilder.Abstractions, namespace `CK.Setup`), whose constructor reads its `IConfiguration` section and that
+   implements `IAppContextAspectApply` (CK.Engine.Configuration: the `IAppContextAspect` of CK.AppBuilder.Abstractions is
+   a marker), whose `Apply` configures the engine (see the README of the App builder model, CK.Engine.Configuration). What
+   an App configures is its singletons (U40).
 
 **Behavior:**
 - "SqlServer" is present as soon as an App references CK.SqlServer.Setup.Model (`TypeActivation.ByDefault`); without
@@ -839,28 +839,26 @@ configuration key `AppIdentity:Local:SqlServer:DefaultDatabaseConnectionString`.
 have a `"SqlServer"` section. CK-Ng-Admin, CK-Ng-User-UserProfile, CK-Ng-Zorro-Contrib, CK-Sample-AspNetAuth (Auth3)
 and CK-Sample-MultiBinPath (two Apps, one database) are migrated this way.
 
-## U15. Globalization is an App aspect of `ckonf.json`
+## U15. Globalization is configured in `ckonf.json`
 
-The back-end translations of an App are the "Globalization" App aspect (`GlobalizationAppAspect`,
-CK.Globalization.StObj, CK-Globalization-Engine): `GlobalizationAspectConfiguration` and
-`GlobalizationBinPathAspectConfiguration` moved from CK.Globalization.Engine to CK.Globalization.StObj (same namespace,
-`CK.Setup`), which now requires its engine (`[RequiredEngine( "CK.Globalization.Engine" )]`).
+The back-end translations of an App are the "Globalization" singleton (`GlobalizationConfiguration`,
+CK.Globalization.Abstractions, CK-Globalization-Engine: see U40): `GlobalizationAspectConfiguration`,
+`GlobalizationBinPathAspectConfiguration` and their extension `GetActiveCultures()` are gone.
 
 **Detect:** a `CKSetup.xml` with `CK.Setup.GlobalizationAspectConfiguration, CK.Globalization.Engine` or a
 `<Globalization ActiveCultures="..." />` BinPath element; a call to `GlobalizationBinPathAspectConfiguration.GetActiveCultures()`.
 
 **Do:**
-- Declare the aspect in the App of the builder's `ckonf.json` (from CK-Ng-Admin's sample):
-  `"Aspects": { "Globalization": { "ActiveCultures": "fr" } }` (or an array of culture names), and remove it from the
-  `CKSetup.xml`. A `CKSetup.xml` that keeps it names `CK.Setup.GlobalizationAspectConfiguration, CK.Globalization.StObj`.
-- `GetActiveCultures()` is an extension method of the engine (`GlobalizationBinPathAspectConfigurationExtensions`,
-  CK.Globalization.Engine): the call compiles unchanged with a reference to the engine.
+- Configure the singleton in the `"Singletons"` of the App of the builder's `ckonf.json` (from CK-Ng-Admin's sample):
+  `"Singletons": { "Globalization": { "ActiveCultures": "fr" } }` (or an array of culture names), and remove it from the
+  `CKSetup.xml`.
+- A call to `GetActiveCultures()` is removed: the engine parses the configured cultures.
 
-**Behavior:** the aspect is optional: an App has it when its `"Aspects"` declare it (an unknown key of its section, like
-every aspect key that names no aspect of the Apps, fails the build before the contributors run).
+**Behavior:** see U40: the singleton applies in every App whose type set holds it, its cultures sniffed from the locale
+files of the packages without configured `ActiveCultures`; an unknown key of its section fails the build.
 
-**Check:** no `CK.Globalization.Engine` in a `CKSetup.xml`. CK-Ng-Admin and CK-Ng-User-UserProfile (their samples) declare
-it this way.
+**Check:** no `CK.Globalization.Engine` in a `CKSetup.xml`. CK-Ng-Admin and CK-Ng-User-UserProfile (their samples)
+configure it this way.
 
 ## U16. The central configuration of a solution
 
@@ -1172,20 +1170,22 @@ uses it.
    a basic one (a number, a boolean, a string, an enum, a `TimeSpan`, a `Guid`); a decorated property whose type is a
    class gives access to its own decorated properties (`"Section:Options:Delay"`). The owner doesn't read the
    configuration. Only `[Run]` is declared on a property of a section: `[Compile]` or `[Init]` there is a build error
-   (what the code reads at start is `Init` anyway).
+   (what the code reads at start is `Init` anyway), unless the singleton is its own configuration model (U40).
 2. In the App: reference **CK.Cris.DynamicConfiguration** (CK-Cris) and, in a CK-AppIdentity application,
    **CK.AppIdentity.DynamicConfiguration** (CK-AppIdentity-Transport: the changes are kept in the store of the root party);
    in its builder, **CK.Cris.DynamicConfiguration.Engine** (CK-Cris). The application that sends the commands references
    **CK.IO.DynamicConfiguration** (CK-Cris-Abstractions); a client application that sends them registers them
    (`[RegisterTypeScriptType( typeof( IConfigurePropertyCommand ) )]`, `IGetRunPropertiesQCommand`), as CK-Sample-AspNetAuth's
    Admin does.
-3. Configure the initial value in the App's `ckonf.json`, a root key of the App (from CK-Sample-AspNetAuth, Auth3):
+3. Configure the initial value in the App's `ckonf.json`, in its `"Singletons"` (U40, from CK-Sample-AspNetAuth, Auth3):
 
    ```jsonc
-   "CrisExecutionHost": { "ParallelRunnerCount": 2 },
+   "Singletons": { "CrisExecutionHost": { "ParallelRunnerCount": 2 } },
    ```
 
-   A `"$LOCK"` restricts it (U18): to `Init`, it is initialized and not changed; to `Compile`, it is burnt.
+   It is projected to the root of the host's `appsettings.json` (`"CrisExecutionHost": { "ParallelRunnerCount": 2 }`).
+   A `"$LOCK"` restricts it (U18, `"Singletons:CrisExecutionHost:ParallelRunnerCount"`): to `Init`, it is initialized and
+   not changed; to `Compile`, it is burnt.
 
 **Behavior:**
 - At start (the `DynamicConfigurationService` is an `IHostedService`), the initial value of each run property is resolved,
@@ -1198,8 +1198,8 @@ uses it.
   is refused. A success is recorded ("DynamicConfiguration.json" in the `-Local` store of the root party).
 - `IGetRunPropertiesQCommand` lists the run properties that can be changed (the restricted ones are not listed), with
   their type and their current value as a text.
-- The accessors are generated (`RunPropertyDirectory`): no reflection at run time. A type that declares a section and is
-  not an App singleton, a run property of another type, are build errors.
+- The accessors are generated (`RunPropertyDirectory`): no reflection at run time. A type that declares a section with
+  run properties and is not an App singleton, a run property of another type, are build errors.
 
 **Check:** the build succeeds; `IGetRunPropertiesQCommand` lists the run properties; a change survives a restart.
 CK-Sample-AspNetAuth changes Auth3's `ParallelRunnerCount` from the Admin this way.
@@ -1727,7 +1727,7 @@ the account. A host that calls `PersistKeysTo...` or `ProtectKeysWith...` keeps 
 
 ## U29. A section can be a configuration model
 
-A configurable type (an App aspect, an AppContext aspect, a feature driver, a client feature, an option of a feature driver
+A configurable type (an AppContext aspect, a singleton of an App (U40), a feature driver, a client feature, an option of a feature driver
 or of a client feature) can receive its configuration as a **model**: a class whose properties are the keys of its section, read and validated for it, and
 described as a JSON Schema for the tools (the configurator shows it). A type that reads its `IConfiguration` keeps
 working: nothing has to change.
@@ -1799,16 +1799,8 @@ whose `Create` reads its section; an `"AuthCenter": { "Oidc": { "<Scheme>": { ..
        public AuthCenterPasskeyOption( AuthCenterPasskeyOptionConfiguration configuration, IServiceProvider services )
    ```
 
-   From CK.Globalization.StObj (CK-Globalization-Engine), an App aspect:
-
-   ```csharp
-   [AppAspect( "Globalization", TypeActivation.Optional )]
-   public sealed class GlobalizationAppAspect : IAppAspectApply
-   {
-       public GlobalizationAppAspect( GlobalizationAppAspectConfiguration configuration )
-   ```
-
-   The constructor has at most one parameter whose type is a `[ConfigurationModel]` class, and the type then has one
+   A singleton can also be its own model (a `[ConfigurationSection]` type that is a `[ConfigurationModel]` class:
+   `GlobalizationConfiguration`, U40). The constructor has at most one parameter whose type is a `[ConfigurationModel]` class, and the type then has one
    public constructor; a real object (built by the generated code) takes it in its `StObjConstruct` method
    (`ConfigurationOwner.TryGet` of CK.ConfigurationModel says what a type has, for the engines and the tools).
 4. **A feature driver** (one driver for all the parties, a model per party) designates its model by its base class,
@@ -2181,10 +2173,10 @@ CK-Ng-User-UserProfile, CK-Ng-Zorro-Contrib and CK-Observable-Domain have them.
 ## U34. The host sections: `[assembly: ConfigurationAnchor]`
 
 A root key of an App is known: a structural key (the App's: `Name`, `Types`, `ExcludedTypes`, `Assemblies`,
-`DiscoverAssembliesFromPath`, `CompileOption`, `GenerateSourceFiles`, `AppProject`, `HostProject`, `Aspects`,
-`InstanceCount`, `Instances`, `MaxInstanceCount`; its party's: `FullName`, `DomainName`, `PartyName`, `EnvironmentName`,
-`Parties`, `Local`, `Defaults`, `StoreRootPath`, `TrashBinRetention`, `StrictConfigurationMode`), the section of an App
-singleton (`[ConfigurationSection]`, U19), or a **host section**: a section of the host's configuration that the code of a
+`DiscoverAssembliesFromPath`, `CompileOption`, `GenerateSourceFiles`, `AppProject`, `HostProject`, `Singletons` (the
+sections of its singletons, `[ConfigurationSection]`: U19, U40), `InstanceCount`, `Instances`, `MaxInstanceCount`; its
+party's: `FullName`, `DomainName`, `PartyName`, `EnvironmentName`, `Parties`, `Local`, `Defaults`, `StoreRootPath`,
+`TrashBinRetention`, `StrictConfigurationMode`), or a **host section**: a section of the host's configuration that the code of a
 package reads by hand, declared by the assembly that reads it with `[assembly: ConfigurationAnchor( "Name" )]`
 (CK.AppBuilder.Abstractions, namespace `CK.Core`). It is new: nothing breaks, but the configurator warns on an undeclared
 root key.
@@ -2436,6 +2428,142 @@ applications don't change.
 **Check:** the engine runs; no code generator registers a Poco type. CK-TypeScript (`RegisterTypeScriptTypeAttribute`)
 is migrated this way.
 
+## U40. The App aspects are gone: the singletons of an App, Globalization is one
+
+An App configures its **singletons**: a type that declares its section with `[ConfigurationSection( "Name" )]`
+(CK.AppBuilder.Abstractions, CK-Abstractions) is configured in the `"Singletons"` of the App in `ckonf.json`, projected
+to the root key `"Name"` of the host's `appsettings.json` (the run time is unchanged). A singleton has no activation: it
+applies in every App whose type set holds it, with its defaults without a section. The App aspects are removed:
+`[AppAspect]`, `[AppAspectOption]`, `IAppAspect`, `IAppAspectOption<TAspect>` (CK.AppBuilder.Abstractions),
+`IAppAspectApply` and `AppConfiguration.Aspects` (CK.Engine.Configuration, CK-ResourceSpace), the `"Aspects"` of an App.
+The AppContext aspects (`[AppContextAspect]`, `IAppContextAspectApply`, the root `"Aspects"`: "SqlServer") stay.
+
+Globalization, the only App aspect, is the **"Globalization" singleton**: `GlobalizationConfiguration`, in the new
+package **CK.Globalization.Abstractions** (CK-Globalization-Engine, its version line starts at 4.0.0), with
+`ILocalePackageAttribute` and `[LocalePackage]`. CK.Globalization.StObj is retired (its tombstone fails the build of
+its consumers with `CKDEPRECATED`). Its engine, CK.Globalization.Engine, is a handler of the engine run that reads the
+configuration of the App: the engine run receives the configuration of the AppContext (`CKEngine.RunAsync( ...,
+IConfiguration? appContextConfiguration )`) and a handler reads the Compile view of a singleton with
+`AppGenContext.TryReadConfiguration`.
+
+**Detect:**
+- a package reference to `CK.Globalization.StObj`;
+- a key of an App that is the section of a singleton (`"CrisExecutionHost"`, `"Globalization"`), an `"Aspects"` key in an
+  App (or in the central `"Defaults:App"`), a `"$LOCK"` path that starts with such a key;
+- `GlobalizationAspectConfiguration`, `GlobalizationBinPathAspectConfiguration`, `GlobalizationAppAspect`,
+  `GlobalizationAppAspectConfiguration`, `GetActiveCultures()`;
+- `[AppAspect]`, `[AppAspectOption]`, `IAppAspect`, `IAppAspectOption<`, `IAppAspectApply`, `AppConfiguration.Aspects`.
+
+**Do:**
+1. A package that carries back-end translations references **CK.Globalization.Abstractions** instead of
+   CK.Globalization.StObj (from CK-UserManagement's CK.UserManagement). Before:
+
+   ```xml
+   <PackageReference Include="CK.Globalization.StObj" Version="3.0.0-0.uc.4.ci.113" />
+   ```
+
+   After: a `<PackageReference Include="CK.Globalization.Abstractions" ... />` in the version line of
+   CK-Globalization-Engine, 4.0.0-0.uc (its first build is 4.0.0-0.uc.4.ci.1: the 3.0.0 line has no
+   CK.Globalization.Abstractions). `[LocalePackage]` keeps its name and its namespace (`CK.Globalization`): the code doesn't change. Any attribute that
+   implements `ILocalePackageAttribute` (an `IEmbeddedResourceTypeAttribute`) brings the server locales of the type it
+   decorates, like `[LocalePackage]`.
+2. Move the sections of the singletons under the `"Singletons"` of their App. The Globalization App aspect (from
+   CK-Ng-Admin's sample). Before:
+
+   ```jsonc
+   "Aspects": { "Globalization": { "ActiveCultures": "fr" } },
+   ```
+
+   After:
+
+   ```jsonc
+   "Singletons": { "Globalization": { "ActiveCultures": "fr" } },
+   ```
+
+   A run property (U19, from CK-Sample-AspNetAuth's central `ckonf.json`). Before:
+
+   ```jsonc
+   "CrisExecutionHost": { "ParallelRunnerCount": 2 },
+   ```
+
+   After:
+
+   ```jsonc
+   "Singletons": { "CrisExecutionHost": { "ParallelRunnerCount": 2 } },
+   ```
+
+   A `"$LOCK"` names the path in the App: `"$LOCK": { "Singletons:CrisExecutionHost:ParallelRunnerCount": "Compile" }`.
+   The host's `appsettings.json` is unchanged (`"CrisExecutionHost": { "ParallelRunnerCount": 2 }` at its root), and so is
+   the path of a run property for the dynamic configuration (`"CrisExecutionHost:ParallelRunnerCount"`).
+3. A test that configured Globalization with the engine configurations gives the configuration of its AppContext to the
+   engine run (from CK-Ng-User-UserProfile's `UserPasswordLostTests`). Before:
+
+   ```csharp
+   configuration.EnsureAspect<CK.Setup.GlobalizationAspectConfiguration>();
+   var globalization = configuration.FirstBinPath.EnsureAspect<CK.Setup.GlobalizationBinPathAspectConfiguration>();
+   globalization.ActiveCultures = "fr";
+   ```
+
+   After:
+
+   ```csharp
+   var appContext = ImmutableConfigurationSection.CreateFromJson( "ckonf", """{ "App": { "Singletons": { "Globalization": { "ActiveCultures": "fr" } } } }""" );
+   ...
+   var engineRes = (await configuration.RunAsync( TestHelper.Monitor, appContextConfiguration: appContext )).ShouldNotBeNull();
+   ```
+
+   `CKEngine.RunAsync( this EngineConfiguration configuration, IActivityMonitor monitor, AssemblyCache.Result? assemblies = null, IConfiguration? appContextConfiguration = null )`
+   (CK.Engine, CK-StObj): any `IConfiguration` whose `"App"` (or the item of `"Apps"` of the BinPath) is the App. A test
+   that only needs the cultures of the locale files gives nothing: the singleton applies with its defaults. A test whose
+   types are explicit adds `typeof( GlobalizationConfiguration )` to its
+   types when no assembly of the test brings CK.Globalization.Abstractions.
+4. An App aspect of its own becomes a singleton: a type with `[ConfigurationSection( "Name" )]` whose configuration is its
+   model (the `[ConfigurationModel]` parameter of its constructor, or the type itself when it is a `[ConfigurationModel]`
+   class), its engine side an engine attribute on it whose implementation reads its configuration. From
+   CK.Globalization.Abstractions and CK.Globalization.Engine:
+
+   ```csharp
+   [ConfigurationSection( "Globalization" )]
+   [ConfigurationModel]
+   [GlobalizationEngine]
+   public sealed class GlobalizationConfiguration
+   {
+       [Compile]
+       public IReadOnlyList<string> ActiveCultures { get; init; } = [];
+   }
+   ```
+
+   ```csharp
+   [ReaDI]
+   public GlobalizationSpace? StartSpace( IActivityMonitor monitor, AppGenContext app )
+   {
+       if( !app.TryReadConfiguration<GlobalizationConfiguration>( monitor, DecoratedItem, out var configuration ) ) return null;
+   ```
+
+   `AppGenContext.TryReadConfiguration<TModel>( monitor, configurable, out model )` (CK.Engine.Core, CK-Engine) reads the
+   Compile view of the model (only its `[Compile]` values) from `"Singletons:Name"`: false is an error (logged), true with
+   a null model when the App doesn't contain the type. The App builder burns the `[Compile]` values of the model of a
+   singleton (they are never projected in `appsettings.json`). An option of an App aspect has no equivalent: an option
+   is an AppContext aspect's, a party feature's or a client feature's.
+
+**Behavior:**
+- Globalization applies in every App whose type set holds `GlobalizationConfiguration` (an App that references a package
+  with `[LocalePackage]`): there is no activation any more. Without configured `ActiveCultures`, the cultures are the
+  ones of the locale files of the packages (`Res/locales/{culture}.jsonc`): an App that didn't declare the aspect now
+  merges its back-end translations, and a malformed locale file of its packages fails its build.
+- A type decorated by an `ILocalePackageAttribute` that is not a resource group fails the build
+  (`[LocalePackage] can only decorate an IResourceGroup or IResourcePackage: '...' implements neither.`).
+- A singleton key in `"Singletons"` can't be `false` (an error); a root key of an App named like a singleton is no
+  more its section: the configurator reports it (a warning: its section belongs under `"Singletons"`); a root key of the
+  App can't be the one of a singleton of `"Singletons"` (a build error, the projection clashes).
+- An `"Aspects"` key in an App is a plain key of the host's configuration (projected as is): nothing reads it.
+- A singleton that has `[Run]` properties is an App singleton (an `ISingletonAutoService` or a real object); a singleton
+  that is its own model without run property (`GlobalizationConfiguration`) is not.
+
+**Check:** no reference to CK.Globalization.StObj (a `CKDEPRECATED` error names it); no `"Aspects"` key in an App and
+no section of a singleton at the root of an App in `ckonf.json` (the configurator warns); the hosts' `appsettings.json`
+are unchanged. CK-UserManagement, CK-Ng-User-UserProfile, CK-Ng-Admin and CK-Sample-AspNetAuth are migrated this way.
+
 ## The final checklist
 
 1. Every builder has a `ckonf.json` (its `"App"` or `"Apps"` with the keys of their party directly in them, the client
@@ -2461,7 +2589,7 @@ is migrated this way.
 12. No `FluidAspectConfiguration` is left (U12).
 13. No `PFeature` is left: `[IsModel]`, `[IsModelDefiner]`, `[RemoveModel]` (U13).
 14. The database is `"Aspects": { "SqlServer" }` in `ckonf.json`: no Setupable/SqlSetup aspect in a builder (U14).
-15. Globalization is declared in the `"Aspects"` of an App of `ckonf.json`, no `CK.Globalization.Engine` type in a `CKSetup.xml` (U15).
+15. Globalization is configured in the `"Singletons"` of an App of `ckonf.json` (U40), no `CK.Globalization.Engine` type in a `CKSetup.xml` (U15).
 16. A repository with a central `ckonf.json` lists every AppContext in its `"AppContexts"` (each Builder is `{RootPath}/{Name}.Builder`, U30), and the Builders' `ckonf.json` start with the "Generated from" line (U16).
 17. A fleet's party name uses `{Name}` or `{Index}`, its hosts are started with `--Instance`; an Opened fleet
     (`"MaxInstanceCount"`) trusts its dynamic instances by approval only; an Opened tenant template has a `"DomainName"`
@@ -2502,3 +2630,6 @@ is migrated this way.
 34. No `IPocoDirectory` (nor its infos, `GetPocoDirectory()`, `FamilyInfo`) is left: the type system and `PocoStubs` (U38).
 35. No code generator registers a Poco type: `[RegisterPocoType]` or an engine handler that takes the
     `PocoTypeSystemBuilder` (U39).
+36. No reference to CK.Globalization.StObj, no App aspect (`[AppAspect]`, `IAppAspectApply`) and no `"Aspects"` key in
+    an App are left; the sections of the singletons (`"Globalization"`, `"CrisExecutionHost"`) are in the `"Singletons"`
+    of their App, a `"$LOCK"` on them starts with `Singletons:` (U40).
