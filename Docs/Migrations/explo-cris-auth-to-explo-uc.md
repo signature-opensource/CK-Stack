@@ -12,7 +12,7 @@ the **Behavior** and a **Check**.
 | Id | Area | Breaking? |
 |---|---|---|
 | [U1](#u1-the-builders-configuration-ckonfjson-the-hosts-appsettingsjson-are-projections) | The builder's configuration: the `ckonf.json` of a builder (its App or its Apps, their party, the client applications declared with their features and their type set, the aspects); the hosts' `appsettings.json` are generated from it | Yes (the builders, the hosts' configuration) |
-| [U3](#u3-the-client-features) | The client features: a `PartyClient` is a bag of `ClientFeature` ("NgApp", "Hosting"), `IPartyClientFactory` and `TypeScriptClient` are gone | Yes (the code that builds or reads clients, the running status) |
+| [U3](#u3-the-client-features) | The client features: a `PartyClient` is a bag of `ClientFeature` ("TypeScript", "NgApp", "Hosting"), `IPartyClientFactory` and `TypeScriptClient` are gone | Yes (the code that builds or reads clients, the running status) |
 | [U2](#u2-one-httpendpoint-per-local-party) | One HttpEndpoint per local party: `Local:HttpEndpoint` has its `Urls` (or `Kestrel`) directly, `ConfigureHttpEndpoint`, `HttpEndpointFeatureDriver.Endpoint` | Yes (the configuration of the parties, the application's configuration of the endpoint) |
 | [U4](#u4-the-features-are-declared-by-their-key-allowfeatures-and-disallowfeatures-are-gone) | The features are declared by their key (`true`, the section, `false`): `AllowFeatures` and `DisallowFeatures` are gone | Yes (configuration) |
 | [U5](#u5-the-feature-drivers-declare-their-feature-partyfeature) | The feature drivers declare their feature with `[PartyFeature( "Name", TypeActivation.X )]` (the base constructor takes the service only), the client features with `[PartyClientFeature]`, the abstractions their cardinality, the maps of the tests list the generated directories | Yes (the feature drivers, the client features, the tests) |
@@ -28,8 +28,8 @@ the **Behavior** and a **Check**.
 | [U15](#u15-globalization-is-an-app-aspect-of-ckonfjson) | Globalization is the "Globalization" App aspect of `ckonf.json`; its configuration classes are in CK.Globalization.StObj | Yes (a `CKSetup.xml` that names them) |
 | [U16](#u16-the-central-configuration-of-a-solution) | The central configuration of a solution: a `ckonf.json` at the root of the repository describes its builders and the links between their parties, the builders' `ckonf.json` are generated from it | No (optional) |
 | [U17](#u17-the-fleets-and-the-templates-of-parties) | The fleets and the templates of parties: `"InstanceCount"`/`"Instances"` on an App (one process per instance, `--Instance`) or on an entry of `"Parties"` (a tenant domain or a remote per instance), the `{Index}`/`{Name}` placeholders; `"MaxInstanceCount"` opens a fleet to dynamic instances, enlisted by approval, and a tenant template to run-time tenants; a local party runs in one process at a time; `ICoreKeyStore.DeleteAllKeys` | Yes (a custom `ICoreKeyStore`); behavior |
-| [U18](#u18-the-configuration-levels-and-lock) | The configuration levels (`Compile`, `Init`, `Run`): a `"$LOCK"` in `ckonf.json` restricts a value to `Compile` (burnt in the generated code, not in the host's `appsettings.json`); a package restricts the values of a kind of party (`[ConfigurationLock]`: KeyManagement's `AutoTrustKey` is `Never` on an Opened remote template, checked at build time) | Behavior (an Opened remote template with another `AutoTrustKey` fails the build) |
-| [U19](#u19-the-run-properties-and-the-dynamic-configuration) | The run properties: `[ConfigurationSection]` on an App singleton, `[ConfigurationLevel( Run )]` on its properties; CK.Cris.DynamicConfiguration initializes them from the configuration and changes them by a command (CK.IO.DynamicConfiguration), CK.AppIdentity.DynamicConfiguration keeps the changes; `CrisExecutionHost.ParallelRunnerCount` is one | No (new) |
+| [U18](#u18-the-configuration-levels-and-lock) | The configuration levels (`[Compile]`, `[Init]`, `[Run]`): the `[Compile]` values of a model and the values that a `"$LOCK"` in `ckonf.json` restricts to `Compile` are burnt in the generated code, not in the host's `appsettings.json` (a secret by its handle); a package restricts the values of a kind of party (`[ConfigurationLock]`: KeyManagement's `AutoTrustKey` is `Never` on an Opened remote template, checked at build time) | Behavior (an Opened remote template with another `AutoTrustKey` fails the build) |
+| [U19](#u19-the-run-properties-and-the-dynamic-configuration) | The run properties: `[ConfigurationSection]` on an App singleton, `[Run]` on its properties; CK.Cris.DynamicConfiguration initializes them from the configuration and changes them by a command (CK.IO.DynamicConfiguration), CK.AppIdentity.DynamicConfiguration keeps the changes; `CrisExecutionHost.ParallelRunnerCount` is one | No (new) |
 | [U20](#u20-the-secrets) | The secrets: a secret in `ckonf.json` is a handle `{ "$SECRET": "<Name>" }`, projected (or burnt) as is; the host resolves it at start from the configuration key `Secrets:<Name>` (`#Dev/Secrets.json` in development); `[ConfigurationSecret]`, `AppConfiguration.AddSecretKey`; the "SqlServer" aspect accepts a handle | No (new); `SqlServerAspect.Databases` items are `SqlServerAspect.DatabaseConfiguration` |
 | [U21](#u21-the-scheme-families-are-options-of-the-authcenter) | The scheme families of the AuthCenter are its options: `AuthCenterOidcOption` ("Oidc"), `AuthCenterPasskeyOption` ("Passkey"), `AuthCenterPasswordOption` ("Password": the "Basic" scheme), `AuthCenterWeakOption` ("Weak"), `IAuthCenterSchemeFamilyOption`; a scheme is available only through an enabled family and its provider; the family feature drivers, `IAuthCenterSchemeConfiguration` and `LocalAuthCenter.GetSchemeSettings` are gone | Yes (an AuthCenter references the families of its logins, a family of its own, a test that registers the family types); configuration (`"AuthCenterOidc"`/`"AuthCenterPasskey"` keys) |
 | [U22](#u22-the-payload-of-the-oidc-login-provider-is-an-ioidcloginpayload) | The payload of the "Oidc" login provider implements `IOidcLoginPayload` (CK.AuthenticationInfo.Oidc, CK-Auth-Abstractions): the AuthCenter fills it without reflection and checks it when a login starts | Yes (an "Oidc" login provider of its own) |
@@ -40,10 +40,13 @@ the **Behavior** and a **Check**.
 | [U27](#u27-the-routes-are-gone-a-system-is-a-star-around-its-authentication-center) | The routes are gone: a System is a star around its Authentication Center (a command beyond one hop goes through it); the approval page is the client application with the "Enlistment" fact, stated by the center; the pending approvals are asked through the hub; `RouteHosts` is removed (a setup error) | Yes (a `RouteHosts` configuration, the route APIs) |
 | [U28](#u28-the-dataprotection-key-ring-is-in-the-store-of-the-party) | The DataProtection key ring is in the private store of the root party (`-Local/DataProtection-Keys`), encrypted by the secret `KeyRingKey`, the CNG store (the TPM), DPAPI on Windows, or nothing (a warning outside `#Dev`) | Yes (a store created before: its keys can't be opened; delete it in development) |
 | [U30](#u30-a-builder-manages-an-appcontext) | A Builder manages an AppContext (its Apps and the AppContext aspects that apply to all of them: one engine run): the central configuration keys the `"AppContexts"` by name (`"RootPath"`: the folder of its projects), the Builder is `{RootPath}/{Name}.Builder`, the single App is the party of the AppContext name (`"$Front"`), the Builder aspects are AppContext aspects (`AppContextAspectAttribute`, `IAppContextAspect`...), `AppBuilderConfiguration` is `AppContextConfiguration`, a deployment lists `"AppContexts"`; a host references the Builder of its AppContext (any `*.Builder`) | **Yes:** `"Builders"` becomes `"AppContexts"`, the Builders are renamed, the aspect types are renamed |
-| [U29](#u29-a-section-can-be-a-configuration-model) | A section can be a configuration model: a `[ConfigurationModel]` class (CK.AppBuilder.Abstractions, read by CK.ConfigurationModel), named by `[Configuration<TModel>]` on an aspect, an option, a feature driver (`GetModel<TModel>( party )`) or a client feature (`ClientFeatureDriver<T, TModel>`), read key by key along the `"Defaults"` and validated, described as a JSON Schema; "Globalization", "HttpEndpoint" (and "InProcess", "ForwardedHeaders"), "DesktopNgApp" (U31), "AuthCenter" (and "Oidc", "Passkey", "PasswordLost", "UserInvitation"), "MailSender" (and "MailKit"), the "SqlServer" AppContext aspect have one; a secret read before the handles are resolved is a `ConfigurationSecretValue` | **Yes:** the Oidc schemes move to `"Oidc": { "Schemes": { ... } }`, the MailKit senders to `"MailKit": { "Senders": { ... } }`, MailKit's `"UseSsl"` is gone; behavior (the unknown keys are the reader's errors, the AuthCenter's settings are read with its `"Defaults"`, every model is validated: nested, items, entries) |
+| [U29](#u29-a-section-can-be-a-configuration-model) | A section can be a configuration model: a `[ConfigurationModel]` class (CK.AppBuilder.Abstractions, read by CK.ConfigurationModel), one per configurable type, designated by its constructor (a parameter of an aspect, an option or a client feature: `ClientFeatureDriver<T, TModel>`) or, for a feature driver, by its base class (`ApplicationIdentityFeatureDriver<TModel>`, `GetModel( party )`), read key by key along the `"Defaults"` and validated, described as a JSON Schema; "Globalization", "HttpEndpoint" (and "InProcess", "ForwardedHeaders"), "DesktopNgApp" (U31), "AuthCenter" (and "Oidc", "Passkey", "PasswordLost", "UserInvitation"), "MailSender" (and "MailKit"), the "SqlServer" AppContext aspect have one; a secret read before the handles are resolved is a `ConfigurationSecretValue` | **Yes:** the Oidc schemes move to `"Oidc": { "Schemes": { ... } }`, the MailKit senders to `"MailKit": { "Senders": { ... } }`, MailKit's `"UseSsl"` is gone; behavior (the unknown keys are the reader's errors, the AuthCenter's settings are read with its `"Defaults"`, every model is validated: nested, items, entries) |
 | [U31](#u31-a-host-runs-with-ckomposableapphostrun-a-package-of-the-app-can-run-it) | A host runs with `CKomposableAppHost.Run` (synchronous, the exit code), its project is `Microsoft.NET.Sdk`/`Exe`; a package of the App can run it (`IAppHostRunner`, CK.AppHost); a deployment can package an App as a desktop application (CK.Ng.AppHost.DesktopNgApp of the new repository CK-AppHost-Desktop, the "DesktopNgApp" option of a client's "NgApp") | **Yes:** `RunAsync` is gone; behavior (a host project is a plain executable) |
-| [U32](#u32-a-section-is-read-only-through-its-owners-model) | A section is read only through its owner's model: the compile time model of a component (`[CompileConfiguration<TModel>]`: NgApp's `RequestPath` and `DevServerPort`, read by the build); a component without model has no configuration of its own; the reading follows `StrictConfigurationMode` (a warning in `#Dev`); a client's `"Types"` are type names; Transport's `ListeningAddress` is keyed by transport type; KeyManagement reads its local keys on the party only (`[ConfigurationNoDefaults]`); "Metrics" (its consumers are its options) and "CrisHttpSender" are optional with a model | **Yes:** configuration (`"Hosting"`, `"Types"`, `"ListeningAddress"`, the Metrics consumers), a driver that reads its section by hand; behavior (an unknown key is an error outside `#Dev`) |
-| [U33](#u33-the-architecturemd-of-a-host) | The builder writes an `architecture.md` next to each host's `appsettings.json`: the App described from its content (its projects, its type set, its configurable types by package, its aspects, its party and clients with their features, options and compile time choices; a deployed host publishes it with its deployment and its publication); `appsettings.json` has the run time keys only (`"ProjectCompileKeys"` is gone) | **Yes:** a `"ProjectCompileKeys"` root key, a compile time key in a run time configuration; commit the generated files |
+| [U32](#u32-a-section-is-read-only-through-its-owners-model) | A section is read only through its owner's model: the `[Compile]` values of a model are read by the build and burnt (NgApp's `RequestPath` and `DevServerPort`); a component without model has no configuration of its own (its keys are its options); the reading follows `StrictConfigurationMode` (a warning in `#Dev`); a client's `"Types"` are type names; Transport's `ListeningAddress` is keyed by transport type; KeyManagement reads its local keys on the party only (`[ConfigurationNoDefaults]`); "Metrics" (its consumers are its options) and "CrisHttpSender" are optional with a model | **Yes:** configuration (`"Hosting"`, `"Types"`, `"ListeningAddress"`, the Metrics consumers), a driver that reads its section by hand; behavior (an unknown key is an error outside `#Dev`) |
+| [U33](#u33-the-architecturemd-of-a-host) | The builder writes an `architecture.md` next to each host's `appsettings.json`: the App described from its content (its projects, its type set, its configurable types by package, its aspects, its party and clients with their features, options and compile time choices; a deployed host publishes it with its deployment and its publication); `appsettings.json` has the run time keys only (`"ProjectCompileKeys"` is gone) | **Yes:** a `"ProjectCompileKeys"` root key; commit the generated files |
+| [U34](#u34-the-host-sections-assembly-configurationanchor) | The host sections: a root key of an App that the code reads by hand (`"Logging"`, `"CK-Monitoring"`, a section of the application) is declared by the assembly that reads it, `[assembly: ConfigurationAnchor( "Name" )]` (a `SchemaUri`, or a model with `ConfigurationAnchor<TModel>`); the configurator warns on an undeclared root key | No (new); a warning of the configurator |
+| [U35](#u35-the-typescript-client-feature) | The "TypeScript" client feature (`TypeScriptClientFeature`, CK.TypeScript): a TypeScript client declares it with the TypeScript keys of its build (`TypeScriptClientConfiguration`, all `[Compile]`); "NgApp" requires it and keeps its web build (`NgAppConfiguration`: `RequestPath`, `DevServerPort`); the engine writes the `ProjectPath` and the `Facts` of a client; `ClientInfo` and `ClientDirectory` are gone | **Yes:** configuration (the TypeScript keys of `"NgApp"` move to `"TypeScript"`), the code that reads `ClientInfo` |
+| [U36](#u36-optionalalsoregistertype) | `[OptionalAlsoRegisterType<T>]` (CK.Abstractions): a type brings another one with it when it can (an excluded target is not added, the target keeps its optionality) | No (new) |
 
 ## U1. The builder's configuration: `ckonf.json` (the hosts' `appsettings.json` are projections)
 
@@ -82,15 +85,16 @@ guide) is gone: migrate.
        "Local": {
          "HttpEndpoint": { "Urls": "http://localhost:5300" },
          "PartyClient": {
-           "App": { "NgApp": { "RequestPath": "/", "DevServerPort": 4200 }, "Hosting": true },
+           "App": { "TypeScript": true, "NgApp": { "RequestPath": "/", "DevServerPort": 4200 }, "Hosting": true },
            "MiniApp": {
              "Types": [
                "CK.Ng.Cris.AspNet.CrisAspNetPackage, CK.Ng.Cris.AspNet",
                "CK.Sample.Front.IFrontInfoQCommand, Front.App",
+               "CK.TypeScript.TypeScriptClientFeature, CK.TypeScript",
                "CK.TS.Angular.NgAppClientFeature, CK.TS.Angular",
                "CK.TypeScript.HostingClientFeature, CK.TS.AspNet.Clients"
              ],
-             "NgApp": { "DevServerPort": 4201 },
+             "TypeScript": true, "NgApp": { "DevServerPort": 4201 },
              "Hosting": true
            }
          }
@@ -109,26 +113,30 @@ guide) is gone: migrate.
    `"Local:PartyClient:X"` with:
    - **its type set:** the `Types` and `ExcludedTypes` of the `<TypeScript>` become the `"Types"` and `"ExcludedTypes"` of
      the client (a type is its assembly qualified name; the TypeScript settings of a type go to the `"Types"` of
-     `"NgApp"`, below: U32). **The types drive:** a client with `"Types"` is restricted to them and to what
+     `"TypeScript"`, below: U32). **The types drive:** a client with `"Types"` is restricted to them and to what
      they require, and a key doesn't bring its type in: such a client also lists its client features,
+     `"CK.TypeScript.TypeScriptClientFeature, CK.TypeScript"` for `"TypeScript"`,
      `"CK.TS.Angular.NgAppClientFeature, CK.TS.Angular"` for `"NgApp"` and
      `"CK.TypeScript.HostingClientFeature, CK.TS.AspNet.Clients"` for `"Hosting"` (otherwise the build fails: the key names a
      type that is not a member of the set). The TypeScript engine reads the computed set: its TypeScript packages (the
      listed ones and what they require) and the Pocos it lists; the other listed types (the client features) are not
      TypeScript types. A client without `"Types"` has all the types of its App;
-   - **its framework, `"NgApp"`** (an Angular application, CK.TS.Angular): the other attributes of the `<TypeScript>`
-     become the keys of its compile time model (`TypeScriptClientCompileConfiguration`, U32): `TargetProjectPath`,
-     `DefaultTypeScriptVersion`, `IntegrationMode`, `InstallYarn`, `GitIgnoreCKGenFolder`, `AutoInstallJest`,
-     `EnableTSProjectReferences`, `DefaultCulture`, `ActiveCultures` (a string or an array), `TypeFilterName`, the list
-     `Barrels` and the TypeScript settings of types (`"Types": [ { "Name": "...", "TypeName": "..." } ]`);
-     `Kind="DefaultApp"` becomes `"RequestPath": "/"` (an `App` needs nothing: its request path is `/{kebab-name}`,
-     `"RequestPath"` sets another one), `DevServerPort` its `"DevServerPort"`. Without any of them: `"NgApp": true` (an
-     empty object `{}` is no declaration);
+   - **its TypeScript, `"TypeScript"`** (the "ck-gen" folder of the client, CK.TypeScript: U35): the other attributes of
+     the `<TypeScript>` become the keys of its model (`TypeScriptClientConfiguration`, all `[Compile]`: U18):
+     `TargetProjectPath`, `DefaultTypeScriptVersion`, `IntegrationMode`, `InstallYarn`, `GitIgnoreCKGenFolder`,
+     `AutoInstallJest`, `EnableTSProjectReferences`, `DefaultCulture`, `ActiveCultures` (a string or an array),
+     `TypeFilterName`, the list `Barrels` and the TypeScript settings of types
+     (`"Types": [ { "Name": "...", "TypeName": "..." } ]`). Without any of them: `"TypeScript": true` (an empty object
+     `{}` is no declaration);
+   - **its framework, `"NgApp"`** (an Angular application, CK.TS.Angular; it requires `"TypeScript"`): its web build, its
+     model `NgAppConfiguration` (`[Compile]`). `Kind="DefaultApp"` becomes `"RequestPath": "/"` (an `App` needs nothing:
+     its request path is `/{kebab-name}`, `"RequestPath"` sets another one), `DevServerPort` its `"DevServerPort"`.
+     A client that declares `"NgApp"` without `"TypeScript"` is a build error;
    - **its hosting, `"Hosting"`** (CK.TS.AspNet.Clients): the client is served by its party. `UseDist="true"` becomes its
      `"UseDist": true` (a run time key); the options of the client move into it: `"Hosting": { "StaticFiles": { ... } }`.
      Without them: `"Hosting": true`.
 
-   Any other key of a client is an error. A client that no build feature handles (no `"NgApp"`) is a build error. Two
+   Any other key of a client is an error. A client that no build feature handles (no `"TypeScript"`) is a build error. Two
    clients at the same request path are an error.
 
    A local party can have a type set too, in its `Local` (`Parties[i]:Local` for a tenant domain): `"Types"` and
@@ -161,8 +169,8 @@ guide) is gone: migrate.
 **Behavior:**
 - **The host's `appsettings.json` is generated:** its first line is `// Generated from Front.Builder/ckonf.json: do not
   edit.`, it is written when it changes, without the comments (they are in the `ckonf.json`) and without the compile
-  time keys (the type sets, the keys of the compile time models: "NgApp"'s, the `Aspects`, the App
-  keys, its `Name`; a feature whose keys are all compile time is written `true`). **The keys of the party are in its
+  time keys (the type sets, the `[Compile]` values of the models: "TypeScript"'s and "NgApp"'s, burnt in the generated
+  code, U18; the `Aspects`, the App keys, its `Name`; a feature whose keys are all compile time is written `true`). **The keys of the party are in its
   `"CK-AppIdentity"` section** (first), the other keys of the App follow as they are: the run time configuration is the
   one of the cris-auth guide (the user-secrets and the environment variables keep their `CK-AppIdentity:...` keys). Edit
   the `ckonf.json`, never the projection. The compile time choices are described next to it, in the host's
@@ -174,8 +182,8 @@ guide) is gone: migrate.
   the section of the projection: the old `"CK-AppIdentity": { ... }` level must be removed).
 - **The order of the Apps means nothing:** the engine receives them sorted by name.
 - **The builder needs no new package:** the engines that deduce the configuration are the ones the builders already
-  reference (`CK.AppIdentity.Engine`, M30 of the cris-auth guide; `CK.TS.Angular.Engine` for the "NgApp" clients;
-  `CK.Globalization.Engine`), in their versions of the `explo/uc` branch.
+  reference (`CK.AppIdentity.Engine`, M30 of the cris-auth guide; `CK.TS.Angular.Engine` for the "NgApp" clients, that
+  brings `CK.TypeScript.Engine` for the "TypeScript" ones; `CK.Globalization.Engine`), in their versions of the `explo/uc` branch.
 
 **Check:** the builder's log has "Reading '.../ckonf.json'." and "written from 'ckonf.json'"; the host's
 `appsettings.json` starts with the "Generated" line; the generated code (`$StObjGen`) and the `ck-gen` of the client
@@ -245,8 +253,8 @@ not from its type. The configuration side is in U1 (step 2); this item is about 
 
 **Detect:** a use of `IPartyClientFactory`, of a class that specializes `PartyClient`, of `PartyClient.Options` or
 `PartyClient.InitializeOptions`, of `TypeScriptClient`, `TypeScriptClientFactory` or `TypeScriptClientOption`, of
-`ClientInfo.UseDist` or `TypeScriptBinPathAspectConfiguration.UseDist`, or of the `Kind` of the `Clients` section of a
-`DevRunningStatus.json`.
+`ClientInfo` or `ClientDirectory`, of `TypeScriptBinPathAspectConfiguration.UseDist`, or of the `Kind` of the `Clients`
+section of a `DevRunningStatus.json`.
 
 **Do:**
 
@@ -266,10 +274,14 @@ not from its type. The configuration side is in U1 (step 2); this item is about 
    (`[PartyClientFeatureOption]`, see U8), selected from the section of the feature and created with it: `ClientFeature.Options`,
    `ClientFeature.GetOption<T>()`. An option reads its configuration in its constructor (U8). `TypeScriptClientOption`
    becomes `HostingClientOption`, and `StaticFilesOption` is an option of the "Hosting" feature.
-4. **`TypeScriptClient` becomes two features:** `NgAppClientFeature` (CK.TS.Angular: `Info`, the `ClientInfo`; the web
-   build `IWebAppBuild`) and `HostingClientFeature` (CK.TS.AspNet.Clients: `Info`, `RequestPath`, `UseDist`,
-   `StaticFiles`, `Build`). `ClientInfo.UseDist` and `TypeScriptBinPathAspectConfiguration.UseDist` are gone: it is the
-   run time key `"Hosting:UseDist"` (Hosting's model, `HostingConfiguration`). `TypeScriptBinPathAspectConfiguration.RequestPath` can be set (it sets the `Kind`).
+4. **`TypeScriptClient` becomes three features:** `TypeScriptClientFeature` (CK.TypeScript, "TypeScript": `ProjectPath`,
+   `TypeFilterName`, `Facts`, see U35), `NgAppClientFeature` (CK.TS.Angular, "NgApp": the web build `IWebAppBuild`, its
+   `ProjectPath`, `OutputPath`, `RequestPath` and `DevServerPort`) and `HostingClientFeature` (CK.TS.AspNet.Clients,
+   "Hosting": `Name`, `RequestPath`, `DevServerPort`, `UseDist`, `StaticFiles`, `Build`). `ClientInfo` and the
+   `ClientDirectory` are gone (U35): the request path and the dev server port of a client are its web build's
+   (`IWebAppBuild.RequestPath`, `IWebAppBuild.DevServerPort`), its facts the "TypeScript" feature's. `UseDist` is the run
+   time key `"Hosting:UseDist"` (Hosting's model, `HostingConfiguration`); `TypeScriptBinPathAspectConfiguration.UseDist`
+   is gone. `TypeScriptBinPathAspectConfiguration.RequestPath` can be set (it sets the `Kind`).
 5. **A script that reads the running status:** the `Clients` section has no `Kind`: the default client application is
    the one whose `RequestPath` is `/`.
 
@@ -281,9 +293,9 @@ not from its type. The configuration side is in U1 (step 2); this item is about 
   client without feature, a missing requirement, two implementations of a unique abstraction are errors. A feature is
   declared by its section or by `true`.
 
-**Check:** no `IPartyClientFactory`, `TypeScriptClient` nor `TypeScriptClientOption` is left, and the clients start.
-CK-TS-AspNet (`HostingClientFeature`), CK-TS-Angular (`NgAppClientFeature`) and the tests of CK-AppIdentity are migrated
-this way.
+**Check:** no `IPartyClientFactory`, `TypeScriptClient`, `TypeScriptClientOption` nor `ClientInfo` is left, and the
+clients start. CK-TypeScript (`TypeScriptClientFeature`), CK-TS-AspNet (`HostingClientFeature`), CK-TS-Angular
+(`NgAppClientFeature`) and the tests of CK-AppIdentity are migrated this way.
 
 ## U4. The features are declared by their key (`AllowFeatures` and `DisallowFeatures` are gone)
 
@@ -363,12 +375,14 @@ or that registers feature drivers by hand (`services.AddSingleton<XXXFeatureDriv
 
      ```csharp
      [PartyFeature( "KeyManagement", TypeActivation.ByDefault )]
-     public partial class KeyManagementFeatureDriver : ApplicationIdentityFeatureDriver
+     public partial class KeyManagementFeatureDriver : ApplicationIdentityFeatureDriver<KeyManagementConfiguration>
      {
          public KeyManagementFeatureDriver( ApplicationIdentityService s, IDataProtectionProvider protectorProvider, ICoreKeyStore keyStore )
              : base( s )
      ```
 
+     Its feature has a configuration model: its driver specializes `ApplicationIdentityFeatureDriver<TModel>` (U29). A
+     driver without model specializes `ApplicationIdentityFeatureDriver` (or `ApplicationIdentityStaticFeatureDriver`).
    - **An asymmetric feature** (`base( s, "AuthCenter" )`): the feature name and the side on each driver, and **the Local
      side requires the Remote side** (its package references the Remote side's package; from
      CK.AppIdentity.AuthCenter.Local and .Remote). The configuration name of the Remote side is the feature name followed
@@ -377,7 +391,7 @@ or that registers feature drivers by hand (`services.AddSingleton<XXXFeatureDriv
      ```csharp
      [PartyFeature( AuthCenterFeature.Name, TypeActivation.Optional, Side = FeatureSide.Local )]
      [Requires<RemoteAuthCenterFeatureDriver>]
-     public sealed class LocalAuthCenterFeatureDriver : ApplicationIdentityFeatureDriver
+     public sealed class LocalAuthCenterFeatureDriver : ApplicationIdentityFeatureDriver<AuthCenterConfiguration>
 
      [PartyFeature( AuthCenterFeature.Name, TypeActivation.Optional, Side = FeatureSide.Remote )]
      public sealed class RemoteAuthCenterFeatureDriver : ApplicationIdentityFeatureDriver
@@ -390,6 +404,7 @@ or that registers feature drivers by hand (`services.AddSingleton<XXXFeatureDriv
 
    ```csharp
    [PartyClientFeature( "NgApp", TypeActivation.Optional )]
+   [Requires<TypeScriptClientFeature>]
    public sealed class NgAppClientFeature : ClientFeature, ITypeScriptFramework, IWebAppBuild
    ```
 
@@ -1045,8 +1060,24 @@ migrated this way.
 A configuration value has a level (`ConfigurationLevel`, CK.AppBuilder.Abstractions, CK-Abstractions): `Compile`
 (fixed by the build), `Init` (read when the application starts) or `Run` (changed while it runs). The level is a
 capability of the code that reads the value: the engine inputs (the compile keys of the contributors) are `Compile`, the
-sections that the code reads at start are `Init`. The configuration can only lower it, with a `"$LOCK"`. It is new: nothing
-to migrate, but a project that wants a value fixed by its build uses it.
+sections that the code reads at start are `Init`. A property declares it with `[Compile]`, `[Init]` (the default, written
+for clarity only) or `[Run]` (their base class is `ConfigurationLevelAttribute`): on a property of a configuration model
+(U29), when its value can be set; on a property of the section of an App singleton, the capability of its code (U19). A
+`[Compile]` value of a model is read by the build and burnt (from NgApp's model, CK.TS.Angular):
+
+```csharp
+[ConfigurationModel]
+public sealed class NgAppConfiguration : IConfigurationModel
+{
+    [Compile]
+    public string? RequestPath { get; init; }
+
+    [Compile]
+    public int? DevServerPort { get; init; }
+```
+
+The configuration can only lower a level, with a `"$LOCK"`. It is new: nothing to migrate, but a project that wants a
+value fixed by its build uses it.
 
 **Detect:** an Opened remote template (`"MaxInstanceCount"` on an entry of `"Parties"`, or a link to an Opened fleet)
 whose `"KeyManagement": { "AutoTrustKey" }` is not `"Never"`; an `IAppBuilderContributor` (or an aspect) of your own that
@@ -1092,8 +1123,16 @@ reads a section of the hosts' configuration at start, or projects a value (`AppC
   the generated map: `IStObjMap` is an `ICKomposableMap`, CK.AppBuilder.Abstractions), and CK.AppHost adds it after the
   other configuration sources, before the resolution of a fleet's placeholders. A configured value that differs, or a value that a lock covers without being burnt, is ignored with a
   warning (the values are never logged). A literal pattern that matches no value burns its absence.
+- **The `[Compile]` values of a model are burnt without a `"$LOCK"`** (the models of the party features of the root
+  party and of the client features: `AppConfiguration.AddCompileValue`): the build reads them (the Compile view of the
+  model: `ConfigurationModelReader.TryReadCompileView<T>`, its other values at their defaults, not validated), they are
+  not in the host's `appsettings.json`, and the model gets them at run time from the generated code, as the other burnt
+  values. A `[Compile]` secret burns its handle (`"<path>:$SECRET": "<Name>"`, resolved by the host at start: U20),
+  never its value. At run time a `[Compile]` value is a key of the model like the others: a test without builder
+  configures it (`c["Local:PartyClient:App:NgApp:RequestPath"] = "/"`).
 - The build fails on an invalid level or pattern, a locked value that no code declares (`"Logging"`, `"CK-Monitoring"`:
-  not declared yet), a level above the capability of the code (`"Run"` on a value read at start). In the central
+  their `[assembly: ConfigurationAnchor]`, U34, declares them for the tools, not for a `"$LOCK"`), a level above the
+  capability of the code (`"Run"` on a value read at start). In the central
   `Defaults:App`, the lowest level of a pattern wins.
 - KeyManagement's `AutoTrustKey` other than `Never` written on an Opened remote template fails the build (it was refused
   at run time only, which it still is); a value from a `"Defaults"` is replaced by `Never` (an info).
@@ -1105,7 +1144,7 @@ Auth3's connection string this way.
 
 ## U19. The run properties and the dynamic configuration
 
-A value that its code can change while the application runs is a **run property**: a `[ConfigurationLevel( Run )]`
+A value that its code can change while the application runs is a **run property**: a `[Run]`
 property of an App singleton (an `ISingletonAutoService` or a real object) that declares its section of the App's
 configuration with `[ConfigurationSection( "Name" )]` (CK.AppBuilder.Abstractions, CK-Abstractions). The packages of
 the dynamic configuration (CK-Cris-Abstractions, CK-Cris, CK-AppIdentity-Transport) initialize them and change them while
@@ -1122,7 +1161,7 @@ uses it.
    [ConfigurationSection( "CrisExecutionHost" )]
    public sealed partial class CrisExecutionHost : ICrisExecutionHost, ISingletonAutoService
    {
-       [ConfigurationLevel( ConfigurationLevel.Run )]
+       [Run]
        public int ParallelRunnerCount { get => _runnerCount; set { Throw.CheckOutOfRangeArgument( value >= 1 && value <= 1000 ); Push( value ); } }
    }
    ```
@@ -1130,7 +1169,8 @@ uses it.
    The declaration is a contract: the setter is thread safe and validates (it throws on an invalid value). The value is
    a basic one (a number, a boolean, a string, an enum, a `TimeSpan`, a `Guid`); a decorated property whose type is a
    class gives access to its own decorated properties (`"Section:Options:Delay"`). The owner doesn't read the
-   configuration.
+   configuration. Only `[Run]` is declared on a property of a section: `[Compile]` or `[Init]` there is a build error
+   (what the code reads at start is `Init` anyway).
 2. In the App: reference **CK.Cris.DynamicConfiguration** (CK-Cris) and, in a CK-AppIdentity application,
    **CK.AppIdentity.DynamicConfiguration** (CK-AppIdentity-Transport: the changes are kept in the store of the root party);
    in its builder, **CK.Cris.DynamicConfiguration.Engine** (CK-Cris). The application that sends the commands references
@@ -1208,7 +1248,7 @@ with `Password=`); secrets in the user-secrets of a host (`UserSecretsId` in its
 
 **Behavior:**
 - The handle is projected as is in the host's `appsettings.json`; a `"$LOCK"` to `Compile` on the value burns the handle,
-  never a value (U18).
+  never a value, and so does a `[Compile]` secret of a model (U18).
 - The host (CK.AppHost) resolves every handle after the burnt values and the instance of a fleet, through a last
   configuration source: the code reads the value at the path of the handle. A missing secret fails the start, with all
   the missing names at once; a value is never logged.
@@ -1732,15 +1772,15 @@ whose `Create` reads its section; an `"AuthCenter": { "Oidc": { "<Scheme>": { ..
    of the secret of its handle (`IsHandle`, `SecretName`), that the aspect resolves (`AppBuilderContext.TryResolveSecret`)
    or projects as a handle. At run time the handles are resolved: a secret is a `string`.
    An unsupported property type is an error of the engine run (a modeled option) or of the App build (a modeled aspect).
-   `[ConfigurationLevel]`, `[ConfigurationSecret]` and `[ConfigurationPerDeployment]` (CK.AppBuilder.Abstractions) also decorate
-   the properties of a model (without a path).
-3. **Name it on its owner and receive it:** `[Configuration<TModel>]` (CK.AppBuilder.Abstractions) on the aspect or the option, and
-   a constructor parameter of the model type instead of the `IConfiguration`. The option (or the aspect) always
-   receives a model: without a section, it has its defaults. From CK.AppIdentity.AuthCenter.Passkey:
+   The level of a property (`[Compile]`, `[Init]` by default, `[Run]`: U18), `[ConfigurationSecret]` and
+   `[ConfigurationPerDeployment]` (CK.AppBuilder.Abstractions) also decorate the properties of a model (without a path).
+3. **Receive it: a configurable type has one configuration, designated by its constructor.** The aspect or the option
+   takes a parameter of the model type in its public constructor, instead of the `IConfiguration`: nothing else names
+   the model. The option (or the aspect) always receives a model: without a section, it has its defaults. From
+   CK.AppIdentity.AuthCenter.Passkey:
 
    ```csharp
    [PartyFeatureOption( "Passkey", TypeActivation.ByDefault )]
-   [Configuration<AuthCenterPasskeyOptionConfiguration>]
    public sealed class AuthCenterPasskeyOption : IPartyComponentOption<LocalAuthCenterFeatureDriver>, IAuthCenterSchemeFamilyOption
    {
        public AuthCenterPasskeyOption( AuthCenterPasskeyOptionConfiguration configuration, IServiceProvider services )
@@ -1750,33 +1790,56 @@ whose `Create` reads its section; an `"AuthCenter": { "Oidc": { "<Scheme>": { ..
 
    ```csharp
    [AppAspect( "Globalization", TypeActivation.Optional )]
-   [Configuration<GlobalizationAppAspectConfiguration>]
    public sealed class GlobalizationAppAspect : IAppAspectApply
    {
        public GlobalizationAppAspect( GlobalizationAppAspectConfiguration configuration )
    ```
 
-4. **A feature driver** names its model with `[Configuration<TModel>]` and gets the model of a party with
-   `ApplicationIdentityFeatureDriver.GetModel<TModel>( party )` (read before its setup, with its options) instead of
-   reading its section. The model of an asymmetric feature is the one of its side: the Local side reads the local
-   parties ("XXX"), the Remote side the remotes ("XXXRemote"). From CK.AppIdentity.HttpEndpoint (CK-AspNet):
+   The constructor has at most one parameter whose type is a `[ConfigurationModel]` class, and the type then has one
+   public constructor; a real object (built by the generated code) takes it in its `StObjConstruct` method
+   (`ConfigurationOwner.TryGet` of CK.ConfigurationModel says what a type has, for the engines and the tools).
+4. **A feature driver** (one driver for all the parties, a model per party) designates its model by its base class,
+   `ApplicationIdentityFeatureDriver<TModel>` or `ApplicationIdentityStaticFeatureDriver<TModel>` (CK.AppIdentity), and
+   gets the model of a party with `GetModel( party )` (read before its setup, with its options) instead of reading its
+   section. The model of an asymmetric feature is the one of its side: the Local side reads the local parties ("XXX"),
+   the Remote side the remotes ("XXXRemote"). From CK.AppIdentity.HttpEndpoint (CK-AspNet):
 
    ```csharp
    [PartyFeature( "HttpEndpoint", TypeActivation.Optional )]
-   [Configuration<HttpEndpointConfiguration>]
-   public sealed class HttpEndpointFeatureDriver : ApplicationIdentityStaticFeatureDriver, IDevRunningStatusContributor
+   // The URLs are the ones of a deployment: each one writes its own.
+   [ConfigurationPerDeployment( "Party:Urls" )]
+   public sealed class HttpEndpointFeatureDriver : ApplicationIdentityStaticFeatureDriver<HttpEndpointConfiguration>, IDevRunningStatusContributor
    ...
-       var m = GetModel<HttpEndpointConfiguration>( ApplicationIdentityService );
+       var m = GetModel( ApplicationIdentityService );
    ```
 
-   **A client feature** names its model on its feature type, and its driver specializes `ClientFeatureDriver<T, TModel>`:
-   its `Create( monitor, client, configuration, model )` receives it.
+   **A client feature** takes its model in its public constructor, and its driver specializes
+   `ClientFeatureDriver<T, TModel>`: its `Create( monitor, client, configuration, model )` receives it. From
+   CK.TS.AspNet.Clients (CK-TS-AspNet):
+
+   ```csharp
+   public HostingClientFeature( PartyClient client, ImmutableConfigurationSection configuration, HostingConfiguration model, IWebAppBuild build )
+
+   public sealed class HostingClientFeatureDriver : ClientFeatureDriver<HostingClientFeature, HostingConfiguration>
+   {
+       protected override HostingClientFeature? Create( IActivityMonitor monitor, PartyClient client, ImmutableConfigurationSection configuration, HostingConfiguration model )
+   ```
+
+   **A type without model:** a feature driver specializes `ApplicationIdentityFeatureDriver` (or
+   `ApplicationIdentityStaticFeatureDriver`), a client feature driver `ClientFeatureDriver<T>`: its keys are its options
+   (U32).
 5. **A test that reads a model** uses `ConfigurationModelReader.TryRead<T>( section, path, collector, out var model )`
    with `new UserMessageCollector( new CurrentCultureInfo( new TranslationService(), NormalizedCultureInfo.CodeDefault ) )`
    (CK.Globalization). A test without engine that registers a modeled option (`services.AddPartyComponentOptions`) or a
    modeled component (`services.AddPartyComponentDirectory`) gives it its model as the engine does.
 
 **Behavior:**
+- **One configuration per type:** two model parameters, a model parameter in one of several public constructors, a type
+  that has a model and its own `[Compile]`/`[Init]`/`[Run]` properties are errors of the engine run or of the App build;
+  a party component (a feature driver, a client feature, an option) is configured by a model only, never by its own
+  properties. Two types may share a model class.
+- **The `[Compile]` values of a model are burnt** (U18): the build reads them, the run time model gets them from the
+  generated code; the host's `appsettings.json` doesn't have them.
 - **Key by key:** each key is taken from the nearest level that has it: the option's section in the party, then in each
   `"Defaults"` above it (a nested model key by key, a dictionary entry by entry, a list as a whole). An aspect has only
   its own section. A list of values also accepts a comma separated string (`"ActiveCultures": "fr, en"`).
@@ -1955,11 +2018,11 @@ publishes a `WinExe` that opens its window.
 ## U32. A section is read only through its owner's model
 
 A configuration section has one owner, and it is read only through the owner's model: never by its keys, by the owner
-or by another package. A component (a feature driver, a client feature, an option) has two models: its run time model
-(`[Configuration<TModel>]`, U29) and its compile time model (`[CompileConfiguration<TModel>]`, CK.AppBuilder.Abstractions:
-the keys that the build reads, the run time ignores them). **A component without model has no configuration of its
-own:** its section has only its options and its compile time keys. The type set of a party or a client (`"Types"`,
-`"ExcludedTypes"`) is `TypeSetConfiguration`'s (CK.Engine.Configuration).
+or by another package. A component (a feature driver, a client feature, an option) has one model (U29): its `[Compile]`
+values are the ones that the build reads (U18: they are burnt, the run time model gets them from the generated code),
+the others are read when the party starts. **A component without model has no configuration of its own:** its keys are
+its options. The type set of a party or a client (`"Types"`, `"ExcludedTypes"`) is `TypeSetConfiguration`'s
+(CK.Engine.Configuration).
 
 **Detect:**
 - In a `ckonf.json` (or a test configuration): a client's `"Hosting"` with `"RequestPath"` or `"DevServerPort"`; an
@@ -1968,28 +2031,27 @@ own:** its section has only its options and its compile time keys. The type set 
   `EnlistTicket`, `RecoveryPublicKey`, `KeyRotationDays`, `OperationalKeyDays`, `MaxSignatureDays`, `KeyRingKey`,
   `KeyRingPreviousKey`) in a `"Defaults"`.
 - In code: a feature driver or a client feature driver that reads keys of its section (`configuration["..."]`,
-  `GetSection`, `TryResolveValue`... in its `Create` or its setup) without `[Configuration<TModel>]`; a driver that checks
-  its keys (`PartyComponentOptionDirectory.IsOptionName`); `TypeScriptFrameworkAppBuilderContributor.HostingFeatureName`,
-  `TypeScriptBinPathAspectConfiguration.ClientConfigurationKeys`; `CsvMetricsConsumerFeatureDriver`,
+  `GetSection`, `TryResolveValue`... in its `Create` or its setup) instead of its model (U29); a driver that checks
+  its keys (`PartyComponentOptionDirectory.IsOptionName`); `TypeScriptBinPathAspectConfiguration.ClientConfigurationKeys`; `CsvMetricsConsumerFeatureDriver`,
   `InfluxDbMetricsConsumerFeatureDriver`; `ITransportTypeService.ParseAddress( ..., ImmutableConfigurationSection )`,
   `TransportTypeAddress.Section`; `DesktopHostRunner.GetWindowSettings( IConfiguration )`.
 
 **Do:**
 1. **The request path and the dev server port of a client are its web build's:** they move from `"Hosting"` to
-   `"NgApp"` (the compile time model of the TypeScript client, `TypeScriptClientCompileConfiguration` of CK.TypeScript),
-   `"Hosting"` keeps `"UseDist"` and its options (`true` without them). From CK-Sample-AspNetAuth's `ckonf.json`:
+   `"NgApp"` (its model `NgAppConfiguration` of CK.TS.Angular, `[Compile]`: U35), `"Hosting"` keeps `"UseDist"` and its
+   options (`true` without them). From CK-Sample-AspNetAuth's `ckonf.json`:
 
    ```jsonc
    // Before.
    "App": { "NgApp": true, "Hosting": { "RequestPath": "/", "DevServerPort": 4200 } },
    // After.
-   "App": { "NgApp": { "RequestPath": "/", "DevServerPort": 4200 }, "Hosting": true },
+   "App": { "TypeScript": true, "NgApp": { "RequestPath": "/", "DevServerPort": 4200 }, "Hosting": true },
    ```
 
    The builders' generated `ckonf.json` and the deployments' `ckonf.merged.json` follow at the next build (commit them).
 2. **A type of `"Types"` is its name:** an object entry of a client becomes its name; the TypeScript settings of the type
-   (`TypeName`, `Folder`, `FileName`, `SameFileAs`, `SameFolderAs`) go to the `"Types"` of `"NgApp"`:
-   `"NgApp": { "Types": [ { "Name": "Acme.Thing, Acme", "TypeName": "Thing" } ] }`.
+   (`TypeName`, `Folder`, `FileName`, `SameFileAs`, `SameFolderAs`) go to the `"Types"` of `"TypeScript"` (U35):
+   `"TypeScript": { "Types": [ { "Name": "Acme.Thing, Acme", "TypeName": "Thing" } ] }`.
 3. **Transport's `ListeningAddress` is keyed by transport type** (the address without its prefix): the entries are merged
    along the levels, the nearest winning for a type (as before); `"ListeningTypes"` excludes an inherited one.
 
@@ -2006,19 +2068,21 @@ own:** its section has only its options and its compile time keys. The type set 
    `"MetricsInfluxDb"` becomes `"Metrics": { "InfluxDb": { ... } }` (same keys). "Metrics" is optional: a party declares
    it (`true` or its section). InfluxDB's `Token` and `Password` are secrets (`{ "$SECRET": "<Name>" }`, U20). A consumer
    of your own is an option of the feature: an `IMetricsConsumerOption` (`[PartyFeatureOption( "Name", TypeActivation.Optional )]`,
-   its `[Configuration<TModel>]`) whose `CreateConsumer( monitor, log, party )` creates it: the "Metrics" driver
-   registers and starts it once its FasterLog is ready.
-5. **A driver of your own that reads its section declares its model** (`[ConfigurationModel]` class, U29):
-   `[Configuration<TModel>]` on the feature driver (`GetModel<TModel>( party )`) or on the client feature
-   (`ClientFeatureDriver<T, TModel>`), and stops reading the section and checking its keys. A setting that was "on when
-   its section exists" makes the feature `TypeActivation.Optional`. A setting that must be configured on each party (a
-   security setting) is `[ConfigurationNoDefaults]` on the property of the model (CK.AppBuilder.Abstractions).
-6. **A value read by the build** is the compile time model of its component: `[CompileConfiguration<TModel>]`. An App
-   builder contributor receives it from the AppIdentity contributor (CK.AppIdentity.Engine):
-   `DeclaredClient.GetCompileModel<TModel>( featureName )`, `AppIdentityAppBuilderContributor.GetPartyCompileModel<TModel>( app, featureName )`;
-   `DeclaredClient.IsOptionEnabled( featureName, optionType )` says what the configuration enables. A TypeScript
-   framework's client feature declares `[CompileConfiguration<TypeScriptClientCompileConfiguration>]` (its
-   `TypeScriptFrameworkAppBuilderContributor` reads it).
+   its constructor receives its configuration model) whose `CreateConsumer( monitor, log, party )` creates it: the
+   "Metrics" driver registers and starts it once its FasterLog is ready.
+5. **A driver of your own that reads its section has a model** (`[ConfigurationModel]` class, U29): the feature driver
+   specializes `ApplicationIdentityFeatureDriver<TModel>` (`GetModel( party )`), the client feature takes it in its
+   constructor (`ClientFeatureDriver<T, TModel>`), and it stops reading the section and checking its keys. A setting that
+   was "on when its section exists" makes the feature `TypeActivation.Optional`. A setting that must be configured on
+   each party (a security setting) is `[ConfigurationNoDefaults]` on the property of the model (CK.AppBuilder.Abstractions).
+6. **A value read by the build** is a `[Compile]` property of the model of its component (U18). An App builder
+   contributor receives the Compile view of the model (its `[Compile]` values, the others at their defaults) from the
+   AppIdentity contributor (CK.AppIdentity.Engine): `DeclaredClient.GetCompileView<TModel>( featureName )`,
+   `AppIdentityAppBuilderContributor.GetPartyCompileView<TModel>( app, featureName )`;
+   `DeclaredClient.IsOptionEnabled( featureName, optionType )` says what the configuration enables. The
+   `TypeScriptAppBuilderContributor` (CK.TypeScript.Engine) reads the "TypeScript" feature of each client; a framework's
+   contributor (CK.TS.Angular.Engine for "NgApp") finds its configuration (`TypeScriptAppBuilderContributor.FindConfiguration`)
+   and completes it from its own model.
 7. **A transport type of your own:** `ParseAddress( monitor, typed, string path )` (the configuration path, for the
    errors), `TransportTypeAddress.Path`.
 8. **A test that expects a configuration error** in a `#Dev` party sets `"StrictConfigurationMode": true` (with a store
@@ -2030,11 +2094,13 @@ own:** its section has only its options and its compile time keys. The type set 
   errors that fail the setup in strict mode, warnings in `#Dev` (the key keeps its default). A missing required key, a
   `[ConfigurationNoDefaults]` key in a `"Defaults"` and the errors of a model's `Validate` (a value out of its range) are
   errors in every environment. "PartyClient" reads its section itself (its keys are the clients).
-- **The compile time keys are checked by the build** (an unknown key of a compile time model is a build error), not
-  projected in the host's `appsettings.json` (the feature is written `true` when all its keys are compile time keys), and
-  accepted and ignored at run time (`PartyComponentInfo.CompileKeys`).
+- **The `[Compile]` values are checked by the build** (an unknown key of the section of a feature whose model has
+  `[Compile]` values is a build error), not
+  projected in the host's `appsettings.json` (the feature is written `true` when all its keys are compile time keys) but
+  burnt: at run time they are keys of the model, given by the generated code (a configured value that differs is
+  ignored with a warning, U18).
 - **"Hosting" has a run time model only** (`HostingConfiguration`: `UseDist`) and its options; a client served by its
-  party has `"Hosting"`, a client that only builds (`"NgApp"` alone) is supported.
+  party has `"Hosting"`, a client that only builds (`"TypeScript"` and `"NgApp"`) is supported.
 - **An option can require a feature of its client** (`[Requires<HostingClientFeature>]` on an option of "NgApp"): it is
   enabled only with it; the options of a client's features are created once all its features are created.
 - **The values that fell back to a default with a warning** (Transport's `NegotiationTimeout`, KeyManagement's
@@ -2045,7 +2111,8 @@ own:** its section has only its options and its compile time keys. The type set 
 - **"CrisHttpSender" is optional** (CK.Cris.HttpSender): its model `CrisHttpSenderConfiguration` (`Timeout`,
   `DisableServerCertificateValidation`), its option "Retry" (`true` or its section, `CrisHttpSenderRetryConfiguration`);
   a remote that declares it is configured as before.
-- **The configurator** describes the compile time model of a type ("build time" keys) and the editor shows its form.
+- **The configurator** describes the model of a type (one JSON Schema per configurable type), each key with its level (a
+  `[Compile]` key is fixed by the build; a `[Compile]` secret is a name burnt in the binary, never its value).
 
 **Check:** the builders run; the parties start without "Unknown key" warnings in `#Dev`; no driver reads its section by
 hand. CK-Sample-AspNetAuth, CK-Configurator (the `#Production` desktop deployment), the samples of CK-Ng-Admin,
@@ -2060,28 +2127,31 @@ content.
 
 **Detect:**
 - A `"ProjectCompileKeys"` at the root of a `ckonf.json` (a Builder's or an AppContext of the central one).
-- A run time configuration (a test, a hand-written `appsettings.json`) with a compile time key of a component: NgApp's
-  `RequestPath`, `DevServerPort`, `Types`... (`"Local:PartyClient:App:NgApp:DevServerPort"`).
+- A hand-written run time configuration of a host (an `appsettings.json` that is not generated, its user-secrets) with a
+  `[Compile]` value of a model: NgApp's `RequestPath`, `DevServerPort`, the keys of "TypeScript"...
+  (`"Local:PartyClient:App:NgApp:DevServerPort"`).
 - In code: `PartyComponentInfo.CompileKeys`, `PartyComponentInfo.IsCompileKey`.
 
 **Do:**
 1. Remove `"ProjectCompileKeys"` (it is an unknown key now).
-2. Remove the compile time keys of a run time configuration: they are the build's (`ckonf.json`).
+2. Remove the `[Compile]` values from the run time configuration of a host: they are the build's (`ckonf.json`), burnt
+   in its generated code (U18). A test that starts a party without builder configures them (they are keys of the model).
 3. Run the builders and **commit the generated `architecture.md`** of each host (next to its `appsettings.json`), like
    the projection: `ckli build --build-impacts commit` does it.
 4. **A contributor of your own** (`IAppBuilderContributor`) describes what it handles:
    `AppConfiguration.AddArchitecture( title, markdown )` adds a section (a level 2 heading, its content at level 3 or
-   below). `ConfigurationModelMarkdown.AppendTable( builder, description, model, writtenKeys )` (CK.ConfigurationModel)
-   writes a model as a table, `*(default)*` on the keys that the configuration doesn't write. Never a secret value.
+   below). `ConfigurationModelMarkdown.AppendTable( builder, description, model, writtenKeys, compileView )` (CK.ConfigurationModel)
+   writes a model as a table (its `[Compile]` properties only with `compileView: true`), `*(default)*` on the keys that
+   the configuration doesn't write. Never a secret value.
 
 **Behavior:**
 - **`appsettings.json` has the run time keys only:** the compile time keys are always removed (a feature whose keys are
-  all compile time keys is written `true`). A compile time key in a run time configuration is an unknown key: a warning
-  in `#Dev`, an error elsewhere (U32).
+  all compile time keys is written `true`). In a host, a `[Compile]` value of its run time configuration that differs
+  from the burnt one is ignored with a warning (U18).
 - **`architecture.md`** starts with `<!-- Generated from {Builder}/ckonf.json: do not edit. -->`, then: the projects
   (the App, the Builder), the type set of the App, its configurable types by package, the aspects (their package,
   their options, their model), the party (its full name, its remotes, its tenant domains, its configured features:
-  their package, their options, their compile time model), each client (its type set, its features). It is written
+  their package, their options, the `[Compile]` values of their model), each client (its type set, its features). It is written
   only when it changes. A secret shows its `$SECRET` name only (a written secret value or a nested model holding a secret
   is never written).
 - **A deployed host publishes its `architecture.md`** next to its executable (and `CK.AppHost.Published.json`): the
@@ -2095,15 +2165,180 @@ content.
 has a `"RequestPath"` or a `"DevServerPort"`. CK-Sample-AspNetAuth, CK-Configurator, the samples of CK-Ng-Admin,
 CK-Ng-User-UserProfile, CK-Ng-Zorro-Contrib and CK-Observable-Domain have them.
 
+## U34. The host sections: `[assembly: ConfigurationAnchor]`
+
+A root key of an App is known: a structural key (the App's: `Name`, `Types`, `ExcludedTypes`, `Assemblies`,
+`DiscoverAssembliesFromPath`, `CompileOption`, `GenerateSourceFiles`, `AppProject`, `HostProject`, `Aspects`,
+`InstanceCount`, `Instances`, `MaxInstanceCount`; its party's: `FullName`, `DomainName`, `PartyName`, `EnvironmentName`,
+`Parties`, `Local`, `Defaults`, `StoreRootPath`, `TrashBinRetention`, `StrictConfigurationMode`), the section of an App
+singleton (`[ConfigurationSection]`, U19), or a **host section**: a section of the host's configuration that the code of a
+package reads by hand, declared by the assembly that reads it with `[assembly: ConfigurationAnchor( "Name" )]`
+(CK.AppBuilder.Abstractions, namespace `CK.Core`). It is new: nothing breaks, but the configurator warns on an undeclared
+root key.
+
+**Detect:** a root key of an App in a `ckonf.json` that is none of the above, read by hand on the host's configuration
+(`configuration.GetSection( "Demo" )`, `builder.Configuration["Demo:..."]`); the configurator's warning "Unknown key
+'Demo' of the App: no package of the catalog declares it (a section of the host is declared by
+[assembly: ConfigurationAnchor])."
+
+**Do:** declare the section in the assembly whose code reads it. From CK-Sample-AspNetAuth's
+`Auth3/Auth3.Auth3.App/AssemblyInfo.cs` (its `DemoData` reads `configuration.GetSection( "Demo" )` when the host starts):
+
+```csharp
+// The section that DemoData reads when the host starts: a root key of the App.
+[assembly: CK.Core.ConfigurationAnchor( "Demo" )]
+```
+
+Without more, the section is free JSON. `SchemaUri` names the JSON Schema that describes it (with its fragment when it
+is a part of a document), and `[assembly: ConfigurationAnchor<TModel>( "Name" )]` describes it by the configuration
+model (U29) that the code reads it with, never a second description of it. From CK-AspNet's `CK.AppHost/AssemblyInfo.cs`:
+
+```csharp
+using CK.Core;
+
+// The sections of the host's configuration that every host reads: the logging of Microsoft.Extensions.Logging (described
+// by the schemastore's definition) and the GrandOutput of CK.Monitoring (free JSON: its reader has no model).
+[assembly: ConfigurationAnchor( "Logging", SchemaUri = "https://json.schemastore.org/appsettings.json#/definitions/logging" )]
+[assembly: ConfigurationAnchor( "CK-Monitoring" )]
+```
+
+**Behavior:**
+- The tools read the declarations from the packages of the host (whatever the type set of the App: the host project, the
+  packages that a deployment adds). The configurator (CK-Configurator) gives a host section the role "HostSection"; any
+  other unknown root key of an App is a warning. The build doesn't read them (a `"$LOCK"` on a host section still fails:
+  U18).
+- `"Logging"` and `"CK-Monitoring"` are declared by CK.AppHost (CK-AspNet).
+
+**Check:** the configurator reports no "Unknown key '...' of the App" warning. CK-Sample-AspNetAuth (Auth3's `"Demo"`)
+is migrated this way.
+
+## U35. The "TypeScript" client feature
+
+The TypeScript of a client (its generated "ck-gen" folder) is the **"TypeScript" client feature**:
+`TypeScriptClientFeature` (CK.TypeScript, namespace `CK.TypeScript`), its model `TypeScriptClientConfiguration` (same
+namespace), all `[Compile]` (U18): the build reads it, the run time gets it from the generated code. A TypeScript
+framework is a client feature that requires it: `"NgApp"` (CK.TS.Angular) keeps the web build of the client, its model
+`NgAppConfiguration` (`[Compile]` `RequestPath` and `DevServerPort`). `ClientInfo` and `ClientDirectory` are gone: the
+features of the client carry what the build computed.
+
+**Detect:**
+- In a `ckonf.json` (or a test configuration): a client with `"NgApp"` and without `"TypeScript"`; a TypeScript key
+  (`TargetProjectPath`, `DefaultTypeScriptVersion`, `IntegrationMode`, `InstallYarn`, `GitIgnoreCKGenFolder`,
+  `AutoInstallJest`, `EnableTSProjectReferences`, `DefaultCulture`, `ActiveCultures`, `TypeFilterName`, `Barrels`,
+  `Types`) outside a `"TypeScript"` section; a client `"Types"` that lists
+  `"CK.TS.Angular.NgAppClientFeature, CK.TS.Angular"` without `"CK.TypeScript.TypeScriptClientFeature, CK.TypeScript"`.
+- In code: `ClientInfo`, `ClientDirectory`, `ITypeScriptFramework.Info`, `NgAppClientFeature.Info`,
+  `HostingClientFeature.Info`; a test map that adds `typeof( ClientDirectory )`; a test that declares the clients of a
+  party with `TypeScriptBinPathAspectConfiguration` (`EnsureAspect<TypeScriptBinPathAspectConfiguration>()`).
+
+**Do:**
+1. **Every TypeScript client declares `"TypeScript"`**, with the TypeScript keys of the client; `"NgApp"` keeps
+   `"RequestPath"`, `"DevServerPort"` and its options (`"DesktopNgApp"`, U31). From CK-TypeScript's
+   `CK.TypeScript.Engine/README.md`:
+
+   ```jsonc
+   "MiniApp": { "Types": [ "CK.Ng.Cris.AspNet.CrisAspNetPackage, CK.Ng.Cris.AspNet" ],
+                "TypeScript": { "ActiveCultures": [ "en", "fr" ] },
+                "NgApp": { "DevServerPort": 4201 },
+                "Hosting": true }
+   ```
+
+   Without TypeScript keys: `"TypeScript": true`. From CK-Configurator's `ckonf.json`:
+
+   ```jsonc
+   "PartyClient": {
+     "App": {
+       "TypeScript": true, "NgApp": { "RequestPath": "/", "DevServerPort": 4500 },
+       "Hosting": true
+     }
+   }
+   ```
+
+   A client that lists its types also lists the "TypeScript" feature (a key doesn't bring its type in a restricted set,
+   U1): `"CK.TypeScript.TypeScriptClientFeature, CK.TypeScript"`. The builders' generated `ckonf.json` and the
+   deployments' `ckonf.merged.json` follow at the next build (commit them).
+2. **The code that read a `ClientInfo`** reads the features of the client: its web build, `IWebAppBuild`
+   (CK.AppIdentity.PartyClient: `ProjectPath`, `OutputPath`, `RequestPath`, `DevServerPort`, `GetDevServerStart`), its
+   hosting, `HostingClientFeature` (`Name`, `RequestPath`, `DevServerPort`, `UseDist`, `StaticFiles`, `Build`), its
+   TypeScript, `TypeScriptClientFeature` (`ProjectPath`, `TypeFilterName`, `Facts`, `Model`). The client applications
+   that the publication of a host builds are in its `$StObjGen/Clients.props`, written by the TypeScript engine.
+3. **A web build of your own** (an `IWebAppBuild`) implements `RequestPath` and `DevServerPort`. From CK.TS.Angular's
+   `NgAppClientFeature`:
+
+   ```csharp
+   /// <inheritdoc />
+   public string RequestPath => Model.RequestPath ?? NgAppConfiguration.GetDefaultRequestPath( Client.Name );
+
+   /// <inheritdoc />
+   public int DevServerPort => Model.DevServerPort ?? 0;
+   ```
+
+4. **A test that runs the engine without builder** lists `typeof( TypeScriptClientFeature )` and
+   `typeof( TypeScriptClientFeatureDriver )` in its map (no `ClientDirectory`, no `TypeScriptBinPathAspectConfiguration`
+   for the clients of a party) and configures what the build would burn. From CK-AppHost-Desktop's `DesktopNgAppTests`:
+
+   ```csharp
+   c[$"Local:PartyClient:{name}:TypeScript:ProjectPath"] = project.StartsWith( TestHelper.TestProjectFolder )
+                                                               ? project.RemovePrefix( TestHelper.TestProjectFolder ).Path
+                                                               : project.Path;
+   c[$"Local:PartyClient:{name}:NgApp:RequestPath"] = name == "App" ? "/" : "/mini-app";
+   c[$"Local:PartyClient:{name}:NgApp:DevServerPort"] = name == "App" ? "4200" : "4201";
+   c[$"Local:PartyClient:{name}:Hosting"] = "true";
+   ```
+
+**Behavior:**
+- **"TypeScript" is the build feature of a client:** the `TypeScriptAppBuilderContributor` (CK.TypeScript.Engine) makes
+  each client that declares it a `TypeScriptBinPathAspectConfiguration` of its App (its `ConfigurationPath`: the path of
+  its "TypeScript" section in the host's configuration); the contributor of CK.TS.Angular.Engine completes it from the
+  model of "NgApp" (`RequestPath`, `DevServerPort`: the client is then a client application). A client that declares
+  `"NgApp"` without `"TypeScript"` is a build error ("... add "TypeScript": true (or its section) to the client."), as a
+  client with two build features. The request path of "NgApp" starts with a `/`, is `/{kebab-name}` by default and is
+  unique among the clients of an App.
+- **The engine writes two values:** the `ProjectPath` of the client (its target project, relative to the host's project
+  when it is under it) and its `Facts` (the union of the `[PartyClientFact]` of its selected TypeScript packages), burnt
+  in the generated code by an engine handler of CK.TypeScript.Engine (`[TypeScriptClients]` on
+  `TypeScriptClientFeatureDriver`). Configuring them in a `ckonf.json` is a build error ("can't be configured: the
+  engine computes it"). At run time, `TypeScriptClientFeature.ProjectPath` is `Clients/{Name}` when it is unknown,
+  `TypeFilterName` is `TypeScript{Name}` by default, and the `Facts` are contributed to the description of the client.
+- `ITypeScriptFramework` (CK.TypeScript) has no member: it is the `[IsSingle]` abstraction of the framework of a client.
+  `NgAppClientFeature.ProjectPath` is the one of the "TypeScript" feature, its `OutputPath` is
+  `dist/{project folder}/browser`.
+
+**Check:** every TypeScript key is in a `"TypeScript"` section, every client with `"NgApp"` has `"TypeScript"`, no `ClientInfo`
+nor `ClientDirectory` is left; the builders run and the `ck-gen` of the clients is unchanged. CK-Sample-AspNetAuth,
+CK-Configurator, CK-TS-AspNet (`MapClientsTests`) and CK-AppHost-Desktop (`DesktopNgAppTests`) are migrated this way.
+
+## U36. `[OptionalAlsoRegisterType<T>]`
+
+`[OptionalAlsoRegisterType<T>]` (CK.Abstractions, CK-Abstractions, namespace `CK.Core`) is the optional form of
+`[AlsoRegisterType<T>]`: "if I'm in, this type must also be in, but if it's not here I can live with that". It has the
+same forms (1 to 8 generic parameters, on a class, an interface, a struct or an enum, several times). It is new: nothing
+to migrate.
+
+**Detect:** an `[AlsoRegisterType<T>]` whose target may be excluded from a type set, or must keep its own optionality.
+
+**Do:** use `[OptionalAlsoRegisterType<T>]` (or `<T1, T2, ...>`).
+
+**Behavior:**
+- `[AlsoRegisterType<T>]`: an excluded target is an error; an unregistered target is registered as required, an optional
+  one is no more optional.
+- `[OptionalAlsoRegisterType<T>]`: an excluded target is simply not added (an information is logged); an unregistered
+  target is registered with its own optionality and never promoted: an optional package stays optional until something
+  requires it. The closure of the required packages doesn't follow it.
+- The configurator shows these targets as relations of the type.
+
+**Check:** the engine runs.
+
 ## The final checklist
 
 1. Every builder has a `ckonf.json` (its `"App"` or `"Apps"` with the keys of their party directly in them, the client
-   applications declared with their features `"NgApp"` (with their compile time keys) and `"Hosting"`, the `"Aspects"`), its `CKSetup.xml` has no `<BinPaths>` (or is gone), and
+   applications declared with their features `"TypeScript"` (with its TypeScript keys), `"NgApp"` (with its request path
+   and its dev server port) and `"Hosting"`, the `"Aspects"`), its `CKSetup.xml` has no `<BinPaths>` (or is gone), and
    the hosts' `appsettings.json` start with the "Generated" line, committed (U1).
 2. Every `Local:HttpEndpoint` has its `Urls` (or `Kestrel`) directly, `AddHttpEndpoint` is replaced by
    `ConfigureHttpEndpoint` and `Endpoints` by `Endpoint` (U2).
 3. No `IPartyClientFactory`, `TypeScriptClient` nor `PartyClient` subclass is left: the clients are bags of client
-   features, declared with `NgApp` and `Hosting` (U1, U3).
+   features, declared with `TypeScript`, `NgApp` and `Hosting` (U1, U3).
 4. No `AllowFeatures` nor `DisallowFeatures` is left: the features are declared by their key (U4).
 5. Every concrete feature driver calls `base( s )` and declares its feature with `[PartyFeature( "Name", TypeActivation.X )]`,
    every concrete client feature with `[PartyClientFeature( "Name", TypeActivation.X )]`; every party component abstraction declares `[IsSingle]` or `[IsMultiple]`; the engine maps of the tests
@@ -2128,7 +2363,7 @@ CK-Ng-User-UserProfile, CK-Ng-Zorro-Contrib and CK-Observable-Domain have them.
     (CK.Testing.Engine.HttpEndpoint) ignores `/Tests/*/TestStore/` (U17).
 18. No Opened remote template has an `"AutoTrustKey"` other than `"Never"`; a contributor that reads a section of the hosts at
     start declares it (`DeclareInitSection`), an aspect that projects a value gives its origin (U18).
-19. A value that the application changes while it runs is a run property (`[ConfigurationSection]`, `[ConfigurationLevel( Run )]`);
+19. A value that the application changes while it runs is a run property (`[ConfigurationSection]`, `[Run]`);
     its App references CK.Cris.DynamicConfiguration (and CK.AppIdentity.DynamicConfiguration), its builder the engine (U19).
 20. No secret value is left in a configuration file: a handle `{ "$SECRET": "<Name>" }`, its value in `#Dev/Secrets.json`
     in development, `Secrets:<Name>` elsewhere (U20).
@@ -2139,11 +2374,20 @@ CK-Ng-User-UserProfile, CK-Ng-Zorro-Contrib and CK-Observable-Domain have them.
 24. The App projects of a central configuration are named after the identity of their party (U24).
 25. A solution with deployments has its `Deployment/GenerateAssets.cs`; the builders that can't be deployed are left out (U25).
 26. A "Passkey" section has
-    no `"RpName"` without `"RpId"` nor any unknown key (U29).
+    no `"RpName"` without `"RpId"` nor any unknown key; a modeled type takes its model in its public constructor, a
+    modeled feature driver specializes `ApplicationIdentityFeatureDriver<TModel>` (or the static one) and calls
+    `GetModel( party )` (U29).
 27. Every host's `Program.cs` is `return CK.Core.CKomposableAppHost.Run( args );`, every host project is `Microsoft.NET.Sdk`
     with `<OutputType>Exe</OutputType>`; a World that clones the stack clones CK-AppHost-Desktop; a desktop deployment
     enables the "DesktopNgApp" option of its client's "NgApp" (U31).
 28. No `"Hosting"` has a `"RequestPath"` or a `"DevServerPort"` (they are `"NgApp"`'s), no `"Types"` entry is an object,
     every `"ListeningAddress"` is keyed by transport type, no `"MetricsCsv"`/`"MetricsInfluxDb"` is left, no KeyManagement
     local key is in a `"Defaults"`, no driver reads its section by hand (U32).
-29. No `"ProjectCompileKeys"` is left; each host has its generated `architecture.md`, committed (U33).
+29. No `"ProjectCompileKeys"` is left, no host's run time configuration has a `[Compile]` value; each host has its
+    generated `architecture.md`, committed (U33).
+30. Every root key of an App that the code reads by hand is declared by the assembly that reads it,
+    `[assembly: ConfigurationAnchor( "Name" )]` (U34).
+31. Every TypeScript client declares `"TypeScript"` (its TypeScript keys), no `"NgApp"` has a TypeScript key, no
+    `ClientInfo` nor `ClientDirectory` is left (U35).
+32. An `[AlsoRegisterType<T>]` whose target may be excluded, or must stay optional, is an
+    `[OptionalAlsoRegisterType<T>]` (U36).
