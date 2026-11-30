@@ -49,6 +49,7 @@ the **Behavior** and a **Check**.
 | [U36](#u36-optionalalsoregistertype) | `[OptionalAlsoRegisterType<T>]` (CK.Abstractions): a type brings another one with it when it can (an excluded target is not added, the target keeps its optionality) | No (new) |
 | [U37](#u37-the-poco-union-types-are-gone) | The Poco union types (`[UnionType]`, `IUnionPocoType`, `PocoTypeKind.UnionType`) are removed: never used | Yes |
 | [U38](#u38-ipocodirectory-is-gone-the-poco-type-system-describes-the-families) | The setup time `IPocoDirectory` is removed: the Poco type system describes the families, `PocoStubs` gives the stub classes (code generators only) | Yes |
+| [U39](#u39-the-poco-type-system-is-built-and-locked-before-the-code-generation-ckpocoengine-ckenginecore) | The Poco type system is the package CK.Poco.Engine, locked before the code generation; the engine scopes are in CK.Engine.Core; `[RegisterPocoType]` and `[ExternalName]` move to CK.Abstractions (code generators only) | Behavior |
 
 ## U1. The builder's configuration: `ckonf.json` (the hosts' `appsettings.json` are projections)
 
@@ -2396,6 +2397,45 @@ the App is an error (it was a `NullReferenceException`).
 **Check:** none of the names of Detect is left; the engine runs. CK-Cris, CK-Cris-TypeScript, CK-TypeScript and
 CK-Database are migrated this way.
 
+## U39. The Poco type system is built and locked before the code generation (CK.Poco.Engine, CK.Engine.Core)
+
+The Poco type system leaves the legacy engine: it is the package **CK.Poco.Engine** (CK-Engine, the CK-Engine version
+line), its contracts (`IPocoType`, `IPocoTypeSystem`, `IPocoTypeSystemBuilder`, the type sets, the visitors) included,
+in the same namespace `CK.Setup`. It is a product of the engine handlers (CK.Engine.ReaDI): the builder of each App
+is created by the collect, the handlers that take it register their types, then it is locked, **before** the legacy
+code generation. The scopes of the engine run (`GenContext`, `AppGenContext`) and the burnt values
+(`CompiledConfigurationBuilder`) are in the package **CK.Engine.Core** (CK-Engine), same namespace.
+`[RegisterPocoType]` and `[ExternalName]` move to CK.Abstractions (same namespace `CK.Core`). The models and the
+applications don't change.
+
+**Detect:** a code generator that registers a type in the `IPocoTypeSystemBuilder` (`Register`, `RegisterOblivious`,
+`SetNotSerializable`, `SetNotExchangeable`) during its `Implement`; a specialization of `RegisterPocoTypeAttribute`;
+`CreateAutomaticServices( alterPocoTypeSystem: ... )`; a package reference to CK.StObj.Model only for
+`[RegisterPocoType]` or `[ExternalName]`.
+
+**Do:**
+- A type to register: `[RegisterPocoType( typeof( T ) )]` on a type of the package (as before), or an engine handler
+  that takes the builder of the App. From CK.Poco.Engine's `RegisterPocoTypeAttributeImpl`:
+
+  ```csharp
+  [ReaDI]
+  public void Register( IActivityMonitor monitor, AppGenContext app, PocoTypeSystemBuilder builder )
+  ```
+
+- A specialization of `RegisterPocoTypeAttribute` calls `base( type )`: it reaches the same implementation (the
+  attribute is not inherited by the subclasses of the decorated type: `Inherited = false`).
+- `CreateAutomaticServices` has no `alterPocoTypeSystem`: register the types with the attribute.
+
+**Behavior:**
+- The type system is locked before the legacy code generation: a code generator that registers a type in its
+  `Implement` fails (the builder is locked). `[WaitFor] IPocoTypeSystem` and `IPocoSerializationServiceEngine` are
+  satisfied at the first pass.
+- The support types of the Pocos (`ImplementPocoRequiredSupport`) are computed after every registration: a generated
+  `G0.cs` may contain support types that were missing.
+
+**Check:** the engine runs; no code generator registers a Poco type. CK-TypeScript (`RegisterTypeScriptTypeAttribute`)
+is migrated this way.
+
 ## The final checklist
 
 1. Every builder has a `ckonf.json` (its `"App"` or `"Apps"` with the keys of their party directly in them, the client
@@ -2460,3 +2500,5 @@ CK-Database are migrated this way.
     `[OptionalAlsoRegisterType<T>]` (U36).
 33. No `[UnionType]`, `IUnionPocoType` nor `PocoTypeKind.UnionType` is left (U37).
 34. No `IPocoDirectory` (nor its infos, `GetPocoDirectory()`, `FamilyInfo`) is left: the type system and `PocoStubs` (U38).
+35. No code generator registers a Poco type: `[RegisterPocoType]` or an engine handler that takes the
+    `PocoTypeSystemBuilder` (U39).
