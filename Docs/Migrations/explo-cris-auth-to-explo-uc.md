@@ -47,6 +47,7 @@ the **Behavior** and a **Check**.
 | [U34](#u34-the-host-sections-assembly-configurationanchor) | The host sections: a root key of an App that the code reads by hand (`"Logging"`, `"CK-Monitoring"`, a section of the application) is declared by the assembly that reads it, `[assembly: ConfigurationAnchor( "Name" )]` (a `SchemaUri`, or a model with `ConfigurationAnchor<TModel>`); the configurator warns on an undeclared root key | No (new); a warning of the configurator |
 | [U35](#u35-the-typescript-client-feature) | The "TypeScript" client feature (`TypeScriptClientFeature`, CK.TypeScript): a TypeScript client declares it with the TypeScript keys of its build (`TypeScriptClientConfiguration`, all `[Compile]`); "NgApp" requires it and keeps its web build (`NgAppConfiguration`: `RequestPath`, `DevServerPort`); the engine writes the `ProjectPath` and the `Facts` of a client; `ClientInfo` and `ClientDirectory` are gone | **Yes:** configuration (the TypeScript keys of `"NgApp"` move to `"TypeScript"`), the code that reads `ClientInfo` |
 | [U36](#u36-optionalalsoregistertype) | `[OptionalAlsoRegisterType<T>]` (CK.Abstractions): a type brings another one with it when it can (an excluded target is not added, the target keeps its optionality) | No (new) |
+| [U37](#u37-the-poco-union-types-are-gone) | The Poco union types (`[UnionType]`, `IUnionPocoType`, `PocoTypeKind.UnionType`) are removed: never used | Yes |
 
 ## U1. The builder's configuration: `ckonf.json` (the hosts' `appsettings.json` are projections)
 
@@ -2339,6 +2340,26 @@ to migrate.
 
 **Check:** the engine runs.
 
+## U37. The Poco union types are gone
+
+The union types of the Poco type system (a `[UnionType]` property whose value is one of the types of a nested
+`UnionTypes` class) are removed: `UnionTypeAttribute` (CK.StObj.Model), `IUnionPocoType` and `PocoTypeKind.UnionType`
+(CK.StObj.Runtime), their JSON support (named "T1|T2" on the wire) and their TypeScript (`TSUnionType`). They were never
+used by a package of the stack.
+
+**Detect:** `[UnionType]`, a nested `UnionTypes` class in a Poco interface, `IUnionPocoType`, `PocoTypeKind.UnionType`,
+`PocoTypeVisitor.VisitUnion`, `PocoTypeNameMap.MakeUnionType`, `IPocoPropertyInfo.UnionTypeDefinition`, `TSUnionType`.
+
+**Do:** model the property otherwise: a property of one type, an `object?` (any Poco compliant value, written with its
+type on the wire), an abstract Poco (`IPoco` interfaces with a common base), or one property per type. A code that
+handled the union types (a visitor, a name map, a code generator) drops that case.
+
+**Behavior:** a `[UnionType]` property no longer compiles (the attribute is gone). A JSON document that carries a
+"T1|T2" type name is no longer read.
+
+**Check:** none of the names of Detect is left; the engine runs. CK-TypeScript (`FullTSTests`, `IWithDefaults`) is
+migrated this way.
+
 ## The final checklist
 
 1. Every builder has a `ckonf.json` (its `"App"` or `"Apps"` with the keys of their party directly in them, the client
@@ -2401,3 +2422,4 @@ to migrate.
     `ClientInfo` nor `ClientDirectory` is left (U35).
 32. An `[AlsoRegisterType<T>]` whose target may be excluded, or must stay optional, is an
     `[OptionalAlsoRegisterType<T>]` (U36).
+33. No `[UnionType]`, `IUnionPocoType` nor `PocoTypeKind.UnionType` is left (U37).
