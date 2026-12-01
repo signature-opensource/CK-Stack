@@ -53,6 +53,7 @@ the **Behavior** and a **Check**.
 | [U40](#u40-the-app-aspects-are-gone-the-singletons-of-an-app-globalization-is-one) | The App aspects are gone (`[AppAspect]`, `[AppAspectOption]`, `IAppAspectApply`, the `"Aspects"` of an App); the singletons of an App (`[ConfigurationSection]`) are configured in its `"Singletons"`; Globalization is the "Globalization" singleton (`GlobalizationConfiguration`, `ILocalePackageAttribute`, `[LocalePackage]`: the new package CK.Globalization.Abstractions, CK.Globalization.StObj is retired); the engine run receives the configuration of the AppContext (`RunAsync( ..., IConfiguration? )`), a handler reads a singleton with `AppGenContext.TryReadConfiguration` | **Yes:** the package reference, configuration (`"Singletons"`); behavior (Globalization applies in every App that references it) |
 | [U41](#u41-the-engine-run-is-never-skipped-the-legacy-aspects-are-created-in-the-run) | The engine run is never skipped: `EngineConfiguration.ForceRun`, `IStObjEngineConfigureContext.CanSkipRun`, `IStObjEngineAspect.OnSkippedRun`, `RunStatus.Skipped` are gone; the legacy aspects are created in the run (`LegacyEngineConfiguration`: a `GenContext` handler can add one) | **Yes:** the code that names them; behavior (the engine and the database setup always run) |
 | [U42](#u42-iconfigurationmodel-is-the-only-marker-of-a-configuration-model) | `IConfigurationModel` is the only marker of a configuration model (`[ConfigurationModel]` is gone, `Validate` is optional); the keys of a model include its inherited properties; a model is its own model (`ConfigurationOwner.TryGet`); a real object is configurable only as its own model | **Yes:** the models; behavior (the inherited keys are read) |
+| [U43](#u43-a-singletons-section-is-singletonsname-at-run-time-too) | A singleton's section is `"Singletons:Name"` at run time too: the App builder writes the `"Singletons"` of an App as is in the host's `appsettings.json` (no projection to the root), a run-time reader reads `"Singletons:Name"`, a run property's path is `"Singletons:Name:Property"`; `ConfigurationRunProperty.ConfigurationPath` is gone | **Yes:** a reader of a singleton's section, a run property's path; configuration (the hosts' `appsettings.json`) |
 
 ## U1. The builder's configuration: `ckonf.json` (the hosts' `appsettings.json` are projections)
 
@@ -176,7 +177,7 @@ guide) is gone: migrate.
 - **The host's `appsettings.json` is generated:** its first line is `// Generated from Front.Builder/ckonf.json: do not
   edit.`, it is written when it changes, without the comments (they are in the `ckonf.json`) and without the compile
   time keys (the type sets, the `[Compile]` values of the models: "TypeScript"'s and "NgApp"'s, burnt in the generated
-  code, U18; the App keys, its `Name`; the `"Singletons"` are moved to the root of the file, U40; a feature whose keys are all compile time is written `true`). **The keys of the party are in its
+  code, U18; the App keys, its `Name`; the `"Singletons"` are written as is, U43; a feature whose keys are all compile time is written `true`). **The keys of the party are in its
   `"CK-AppIdentity"` section** (first), the other keys of the App follow as they are: the run time configuration is the
   one of the cris-auth guide (the user-secrets and the environment variables keep their `CK-AppIdentity:...` keys). Edit
   the `ckonf.json`, never the projection. The compile time choices are described next to it, in the host's
@@ -1169,7 +1170,7 @@ uses it.
 
    The declaration is a contract: the setter is thread safe and validates (it throws on an invalid value). The value is
    a basic one (a number, a boolean, a string, an enum, a `TimeSpan`, a `Guid`); a decorated property whose type is a
-   class gives access to its own decorated properties (`"Section:Options:Delay"`). The owner doesn't read the
+   class gives access to its own decorated properties (`"Singletons:Section:Options:Delay"`). The owner doesn't read the
    configuration. Only `[Run]` is declared on a property of a section: `[Compile]` or `[Init]` there is a build error
    (what the code reads at start is `Init` anyway), unless the singleton is its own configuration model (U40).
 2. In the App: reference **CK.Cris.DynamicConfiguration** (CK-Cris) and, in a CK-AppIdentity application,
@@ -1184,16 +1185,16 @@ uses it.
    "Singletons": { "CrisExecutionHost": { "ParallelRunnerCount": 2 } },
    ```
 
-   It is projected to the root of the host's `appsettings.json` (`"CrisExecutionHost": { "ParallelRunnerCount": 2 }`).
-   A `"$LOCK"` restricts it (U18, `"Singletons:CrisExecutionHost:ParallelRunnerCount"`): to `Init`, it is initialized and
-   not changed; to `Compile`, it is burnt.
+   It is written as is in the host's `appsettings.json` (U43): the path of the run property is
+   `"Singletons:CrisExecutionHost:ParallelRunnerCount"`, in `ckonf.json` and at run time. A `"$LOCK"` restricts it (U18,
+   at the same path): to `Init`, it is initialized and not changed; to `Compile`, it is burnt.
 
 **Behavior:**
 - At start (the `DynamicConfigurationService` is an `IHostedService`), the initial value of each run property is resolved,
   then set once: a configured value that changed since a change was recorded wins (the latest decision), otherwise the
   recorded change, otherwise the configured value; without any of them, the property keeps the value of its code.
 - `IConfigurePropertyCommand` (a party command at the Critical level, sent to a local party of the application, directly
-  or through the hub of the System): `PropertyPath` ("CrisExecutionHost:ParallelRunnerCount"), `Value` and `CurrentValue`
+  or through the hub of the System): `PropertyPath` ("Singletons:CrisExecutionHost:ParallelRunnerCount"), `Value` and `CurrentValue`
   as texts (invariant culture). The current value is compared (the optimistic concurrency): a conflict fails and its
   message gives the actual value; an invalid value fails with the setter's message; a change made while impersonating
   is refused. A success is recorded ("DynamicConfiguration.json" in the `-Local` store of the root party).
@@ -2431,8 +2432,8 @@ is migrated this way.
 ## U40. The App aspects are gone: the singletons of an App, Globalization is one
 
 An App configures its **singletons**: a type that declares its section with `[ConfigurationSection( "Name" )]`
-(CK.AppBuilder.Abstractions, CK-Abstractions) is configured in the `"Singletons"` of the App in `ckonf.json`, projected
-to the root key `"Name"` of the host's `appsettings.json` (the run time is unchanged). A singleton has no activation: it
+(CK.AppBuilder.Abstractions, CK-Abstractions) is configured in the `"Singletons"` of the App in `ckonf.json`, at the
+same path in the host's `appsettings.json` (`"Singletons:Name"`, U43). A singleton has no activation: it
 applies in every App whose type set holds it, with its defaults without a section. The App aspects are removed:
 `[AppAspect]`, `[AppAspectOption]`, `IAppAspect`, `IAppAspectOption<TAspect>` (CK.AppBuilder.Abstractions),
 `IAppAspectApply` and `AppConfiguration.Aspects` (CK.Engine.Configuration, CK-ResourceSpace), the `"Aspects"` of an App.
@@ -2493,8 +2494,8 @@ IConfiguration? appContextConfiguration )`) and a handler reads the Compile view
    ```
 
    A `"$LOCK"` names the path in the App: `"$LOCK": { "Singletons:CrisExecutionHost:ParallelRunnerCount": "Compile" }`.
-   The host's `appsettings.json` is unchanged (`"CrisExecutionHost": { "ParallelRunnerCount": 2 }` at its root), and so is
-   the path of a run property for the dynamic configuration (`"CrisExecutionHost:ParallelRunnerCount"`).
+   The host's `appsettings.json` has the same `"Singletons"`, and the code that reads a singleton's section at run time
+   reads `"Singletons:Name"` (U43).
 3. A test that configured Globalization with the engine configurations gives the configuration of its AppContext to the
    engine run (from CK-Ng-User-UserProfile's `UserPasswordLostTests`). Before:
 
@@ -2553,15 +2554,14 @@ IConfiguration? appContextConfiguration )`) and a handler reads the Compile view
 - A type decorated by an `ILocalePackageAttribute` that is not a resource group fails the build
   (`[LocalePackage] can only decorate an IResourceGroup or IResourcePackage: '...' implements neither.`).
 - A singleton key in `"Singletons"` can't be `false` (an error); a root key of an App named like a singleton is no
-  more its section: the configurator reports it (a warning: its section belongs under `"Singletons"`); a root key of the
-  App can't be the one of a singleton of `"Singletons"` (a build error, the projection clashes).
+  more its section: the configurator reports it (a warning: its section belongs under `"Singletons"`).
 - An `"Aspects"` key in an App is a plain key of the host's configuration (projected as is): nothing reads it.
 - A singleton that has `[Run]` properties is an App singleton (an `ISingletonAutoService` or a real object); a singleton
   that is its own model without run property (`GlobalizationConfiguration`) is not.
 
 **Check:** no reference to CK.Globalization.StObj (a `CKDEPRECATED` error names it); no `"Aspects"` key in an App and
 no section of a singleton at the root of an App in `ckonf.json` (the configurator warns); the hosts' `appsettings.json`
-are unchanged. CK-UserManagement, CK-Ng-User-UserProfile, CK-Ng-Admin and CK-Sample-AspNetAuth are migrated this way.
+have the `"Singletons"` of their App (U43). CK-UserManagement, CK-Ng-User-UserProfile, CK-Ng-Admin and CK-Sample-AspNetAuth are migrated this way.
 
 ## U41. The engine run is never skipped; the legacy aspects are created in the run
 
@@ -2764,6 +2764,109 @@ CK-ConfigurationModel, CK-Engine, CK-StObj, CK-AppBuilder, CK-Globalization-Engi
 CK-Metrics, CK-AspNet, CK-TypeScript, CK-Database, CK-AppIdentity-Transport, CK-AppHost-Desktop, CK-Mailer,
 CK-TS-AspNet, CK-TS-Angular, CK-UserManagement, CK-Ng-User-UserProfile and CK-Configurator are migrated this way.
 
+## U43. A singleton's section is `"Singletons:Name"` at run time too
+
+The section of an App singleton (`[ConfigurationSection( "Name" )]`, U40) has one path: `"Singletons:Name"` in the App of
+`ckonf.json` **and** in the host's `appsettings.json`. The App builder writes the `"Singletons"` of an App as is in the
+host's `appsettings.json` (the sections were at its root): the run time reads `"Singletons:Name"`, a run property's
+path is `"Singletons:Name:Property"`. `ConfigurationRunProperty.ConfigurationPath` (CK.Engine.Configuration,
+CK-ResourceSpace) is removed: `ConfigurationRunProperty.Path` is the only path.
+
+**Detect:**
+- code that reads the section of a singleton by hand (`GetSection( "Name" )`, `configuration["Name:..."]` with the name
+  of a `[ConfigurationSection]` of the App);
+- a run property's path without `Singletons:` (`"CrisExecutionHost:ParallelRunnerCount"`): an `IConfigurePropertyCommand.PropertyPath`,
+  a test configuration, a `BinPathConfiguration.LockedRunValues` entry;
+- `ConfigurationRunProperty.ConfigurationPath`;
+- a section of a singleton at the root of an App in `ckonf.json` (the run time no longer reads it).
+
+**Do:**
+1. A singleton that reads its section reads `"Singletons:Name"` (from CK-Configurator's `ConfiguratorCatalogService`).
+   Before:
+
+   ```csharp
+   var section = configuration.GetSection( "Configurator" );
+   ```
+
+   After:
+
+   ```csharp
+   var section = configuration.GetSection( "Singletons:Configurator" );
+   ```
+
+   Its section is in the `"Singletons"` of its App (from CK-Configurator's central `ckonf.json`). Before:
+
+   ```jsonc
+   "Configurator": { "AnalyzerProject": "CK.Configurator.Catalog.Worker/CK.Configurator.Catalog.Worker.csproj" }
+   ```
+
+   After:
+
+   ```jsonc
+   "Singletons": { "Configurator": { "AnalyzerProject": "CK.Configurator.Catalog.Worker/CK.Configurator.Catalog.Worker.csproj" } }
+   ```
+
+2. A run property is named by its full path (from CK-Sample-AspNetAuth's `SampleTests`). Before:
+
+   ```csharp
+   const string path = "CrisExecutionHost:ParallelRunnerCount";
+   ```
+
+   After:
+
+   ```csharp
+   const string path = "Singletons:CrisExecutionHost:ParallelRunnerCount";
+   ```
+
+   The same in a test configuration (from CK-Cris's `DynamicConfigurationTests`):
+   `configuration.FirstBinPath.LockedRunValues.Add( "Singletons:Fake:Options:Delay" );`,
+   `Configuration( ("Singletons:Fake:RunnerCount", "3") )`.
+3. Code that used `ConfigurationRunProperty.ConfigurationPath` uses `Path` (from CK-AppBuilder's `AppBuilderLocks`).
+   Before:
+
+   ```csharp
+   foreach( var p in runProperties ) a.DeclareRunValue( p.ConfigurationPath );
+   ```
+
+   After:
+
+   ```csharp
+   foreach( var p in runProperties ) a.DeclareRunValue( p.Path );
+   ```
+
+4. Run the builders and commit the hosts' `appsettings.json` (from CK-Sample-AspNetAuth's
+   `Auth3.Auth3.Host`). Before:
+
+   ```json
+   "CrisExecutionHost": {
+     "ParallelRunnerCount": 2
+   }
+   ```
+
+   After:
+
+   ```json
+   "Singletons": {
+     "CrisExecutionHost": {
+       "ParallelRunnerCount": 2
+     }
+   },
+   ```
+
+**Behavior:**
+- The values burnt by the build for a singleton (its `[Compile]` values, a `"$LOCK"` at `Compile`) are keyed
+  `"Singletons:Name:..."` in `CompiledConfiguration.Values`.
+- A root key of an App named like a singleton is a host section (U34), distinct from the singleton's section: the
+  configurator warns that a singleton's section belongs under `"Singletons"`. `"Singletons"` must be an object (a build
+  error otherwise).
+- A change recorded by the dynamic configuration under the former path (`"CrisExecutionHost:ParallelRunnerCount"` in
+  the store of the party) is dropped at start with a warning ("The recorded value of '...' is dropped: it is not a run
+  property of the application anymore."): the configured value applies.
+
+**Check:** no reader of a singleton's section without `Singletons:`, no `ConfigurationPath` of a run property; the
+hosts' `appsettings.json` have the `"Singletons"` of their App. CK-ResourceSpace, CK-AppBuilder, CK-Cris,
+CK-Configurator and CK-Sample-AspNetAuth are migrated this way.
+
 ## The final checklist
 
 1. Every builder has a `ckonf.json` (its `"App"` or `"Apps"` with the keys of their party directly in them, the client
@@ -2837,3 +2940,5 @@ CK-TS-AspNet, CK-TS-Angular, CK-UserManagement, CK-Ng-User-UserProfile and CK-Co
 38. No `[ConfigurationModel]` is left: every model implements `IConfigurationModel`; no code handles a self model
     by hand (`ConfigurationOwner.TryGet`), no real object takes a model or has configuration properties without
     being a model (U42).
+39. No reader of a singleton's section without `Singletons:` (`GetSection( "Singletons:Name" )`), no run property path without
+    `Singletons:`, no `ConfigurationRunProperty.ConfigurationPath` is left; the hosts' `appsettings.json` are regenerated (U43).
