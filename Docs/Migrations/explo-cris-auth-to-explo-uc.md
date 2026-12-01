@@ -40,7 +40,7 @@ the **Behavior** and a **Check**.
 | [U27](#u27-the-routes-are-gone-a-system-is-a-star-around-its-authentication-center) | The routes are gone: a System is a star around its Authentication Center (a command beyond one hop goes through it); the approval page is the client application with the "Enlistment" fact, stated by the center; the pending approvals are asked through the hub; `RouteHosts` is removed (a setup error) | Yes (a `RouteHosts` configuration, the route APIs) |
 | [U28](#u28-the-dataprotection-key-ring-is-in-the-store-of-the-party) | The DataProtection key ring is in the private store of the root party (`-Local/DataProtection-Keys`), encrypted by the secret `KeyRingKey`, the CNG store (the TPM), DPAPI on Windows, or nothing (a warning outside `#Dev`) | Yes (a store created before: its keys can't be opened; delete it in development) |
 | [U30](#u30-a-builder-manages-an-appcontext) | A Builder manages an AppContext (its Apps and the AppContext aspects that apply to all of them: one engine run): the central configuration keys the `"AppContexts"` by name (`"RootPath"`: the folder of its projects), the Builder is `{RootPath}/{Name}.Builder`, the single App is the party of the AppContext name (`"$Front"`), the Builder aspects are AppContext aspects (`AppContextAspectAttribute`, `IAppContextAspect`...), `AppBuilderConfiguration` is `AppContextConfiguration`, a deployment lists `"AppContexts"`; a host references the Builder of its AppContext (any `*.Builder`) | **Yes:** `"Builders"` becomes `"AppContexts"`, the Builders are renamed, the aspect types are renamed |
-| [U29](#u29-a-section-can-be-a-configuration-model) | A section can be a configuration model: a `[ConfigurationModel]` class (CK.AppBuilder.Abstractions, read by CK.ConfigurationModel), one per configurable type, designated by its constructor (a parameter of an aspect, an option or a client feature: `ClientFeatureDriver<T, TModel>`) or, for a feature driver, by its base class (`ApplicationIdentityFeatureDriver<TModel>`, `GetModel( party )`), read key by key along the `"Defaults"` and validated, described as a JSON Schema; "Globalization", "HttpEndpoint" (and "InProcess", "ForwardedHeaders"), "DesktopNgApp" (U31), "AuthCenter" (and "Oidc", "Passkey", "PasswordLost", "UserInvitation"), "MailSender" (and "MailKit"), the "SqlServer" AppContext aspect have one; a secret read before the handles are resolved is a `ConfigurationSecretValue` | **Yes:** the Oidc schemes move to `"Oidc": { "Schemes": { ... } }`, the MailKit senders to `"MailKit": { "Senders": { ... } }`, MailKit's `"UseSsl"` is gone; behavior (the unknown keys are the reader's errors, the AuthCenter's settings are read with its `"Defaults"`, every model is validated: nested, items, entries) |
+| [U29](#u29-a-section-can-be-a-configuration-model) | A section can be a configuration model: a class that implements `IConfigurationModel` (CK.Abstractions, read by CK.ConfigurationModel, U42), one per configurable type, designated by its constructor (a parameter of an aspect, an option or a client feature: `ClientFeatureDriver<T, TModel>`) or, for a feature driver, by its base class (`ApplicationIdentityFeatureDriver<TModel>`, `GetModel( party )`), read key by key along the `"Defaults"` and validated, described as a JSON Schema; "Globalization", "HttpEndpoint" (and "InProcess", "ForwardedHeaders"), "DesktopNgApp" (U31), "AuthCenter" (and "Oidc", "Passkey", "PasswordLost", "UserInvitation"), "MailSender" (and "MailKit"), the "SqlServer" AppContext aspect have one; a secret read before the handles are resolved is a `ConfigurationSecretValue` | **Yes:** the Oidc schemes move to `"Oidc": { "Schemes": { ... } }`, the MailKit senders to `"MailKit": { "Senders": { ... } }`, MailKit's `"UseSsl"` is gone; behavior (the unknown keys are the reader's errors, the AuthCenter's settings are read with its `"Defaults"`, every model is validated: nested, items, entries) |
 | [U31](#u31-a-host-runs-with-ckomposableapphostrun-a-package-of-the-app-can-run-it) | A host runs with `CKomposableAppHost.Run` (synchronous, the exit code), its project is `Microsoft.NET.Sdk`/`Exe`; a package of the App can run it (`IAppHostRunner`, CK.AppHost); a deployment can package an App as a desktop application (CK.Ng.AppHost.DesktopNgApp of the new repository CK-AppHost-Desktop, the "DesktopNgApp" option of a client's "NgApp") | **Yes:** `RunAsync` is gone; behavior (a host project is a plain executable) |
 | [U32](#u32-a-section-is-read-only-through-its-owners-model) | A section is read only through its owner's model: the `[Compile]` values of a model are read by the build and burnt (NgApp's `RequestPath` and `DevServerPort`); a component without model has no configuration of its own (its keys are its options); the reading follows `StrictConfigurationMode` (a warning in `#Dev`); a client's `"Types"` are type names; Transport's `ListeningAddress` is keyed by transport type; KeyManagement reads its local keys on the party only (`[ConfigurationNoDefaults]`); "Metrics" (its consumers are its options) and "CrisHttpSender" are optional with a model | **Yes:** configuration (`"Hosting"`, `"Types"`, `"ListeningAddress"`, the Metrics consumers), a driver that reads its section by hand; behavior (an unknown key is an error outside `#Dev`) |
 | [U33](#u33-the-architecturemd-of-a-host) | The builder writes an `architecture.md` next to each host's `appsettings.json`: the App described from its content (its projects, its type set, its configurable types by package, its aspects, its party and clients with their features, options and compile time choices; a deployed host publishes it with its deployment and its publication); `appsettings.json` has the run time keys only (`"ProjectCompileKeys"` is gone) | **Yes:** a `"ProjectCompileKeys"` root key; commit the generated files |
@@ -51,6 +51,8 @@ the **Behavior** and a **Check**.
 | [U38](#u38-ipocodirectory-is-gone-the-poco-type-system-describes-the-families) | The setup time `IPocoDirectory` is removed: the Poco type system describes the families, `PocoStubs` gives the stub classes (code generators only) | Yes |
 | [U39](#u39-the-poco-type-system-is-built-and-locked-before-the-code-generation-ckpocoengine-ckenginecore) | The Poco type system is the package CK.Poco.Engine, locked before the code generation; the engine scopes are in CK.Engine.Core; `[RegisterPocoType]` and `[ExternalName]` move to CK.Abstractions (code generators only) | Behavior |
 | [U40](#u40-the-app-aspects-are-gone-the-singletons-of-an-app-globalization-is-one) | The App aspects are gone (`[AppAspect]`, `[AppAspectOption]`, `IAppAspectApply`, the `"Aspects"` of an App); the singletons of an App (`[ConfigurationSection]`) are configured in its `"Singletons"`; Globalization is the "Globalization" singleton (`GlobalizationConfiguration`, `ILocalePackageAttribute`, `[LocalePackage]`: the new package CK.Globalization.Abstractions, CK.Globalization.StObj is retired); the engine run receives the configuration of the AppContext (`RunAsync( ..., IConfiguration? )`), a handler reads a singleton with `AppGenContext.TryReadConfiguration` | **Yes:** the package reference, configuration (`"Singletons"`); behavior (Globalization applies in every App that references it) |
+| [U41](#u41-the-engine-run-is-never-skipped-the-legacy-aspects-are-created-in-the-run) | The engine run is never skipped: `EngineConfiguration.ForceRun`, `IStObjEngineConfigureContext.CanSkipRun`, `IStObjEngineAspect.OnSkippedRun`, `RunStatus.Skipped` are gone; the legacy aspects are created in the run (`LegacyEngineConfiguration`: a `GenContext` handler can add one) | **Yes:** the code that names them; behavior (the engine and the database setup always run) |
+| [U42](#u42-iconfigurationmodel-is-the-only-marker-of-a-configuration-model) | `IConfigurationModel` is the only marker of a configuration model (`[ConfigurationModel]` is gone, `Validate` is optional); the keys of a model include its inherited properties; a model is its own model (`ConfigurationOwner.TryGet`); a real object is configurable only as its own model | **Yes:** the models; behavior (the inherited keys are read) |
 
 ## U1. The builder's configuration: `ckonf.json` (the hosts' `appsettings.json` are projections)
 
@@ -630,7 +632,7 @@ Two moves keep the package names:
   a `<PackageReference>` only takes the new version.
 - **The declarations of the configuration** are in **CK.AppBuilder.Abstractions** (CK-Abstractions, 32.0.0-0.uc): the
   configuration attributes of CK.Abstractions (`IConfigurableTypeAttribute`, `TypeActivation`, `[Configuration...]`),
-  `[ConfigurationModel]` and `IConfigurationModel`, the aspect declarations (`[AppContextAspect]`, its options; `ICKomposableAppBuilder` is in CK.Engine.Configuration), `[PartyFeature]`, `[PartyFeatureOption]`,
+  `IConfigurationModel`, the aspect declarations (`[AppContextAspect]`, its options; `ICKomposableAppBuilder` is in CK.Engine.Configuration), `[PartyFeature]`, `[PartyFeatureOption]`,
   `IPartyComponent`, `IApplicationIdentityFeatureDriver`, `IPartyComponentOption<TOwner>`, `[PartyClientFeature]`,
   `[PartyClientFeatureOption]` and `[PartyClientFact]` (its `IsValidKey` and `IsValidValue` are the rules of the facts).
   The namespaces don't change. CK.AppIdentity and CK.Engine.Configuration bring it: only a project that uses them
@@ -1067,7 +1069,6 @@ for clarity only) or `[Run]` (their base class is `ConfigurationLevelAttribute`)
 `[Compile]` value of a model is read by the build and burnt (from NgApp's model, CK.TS.Angular):
 
 ```csharp
-[ConfigurationModel]
 public sealed class NgAppConfiguration : IConfigurationModel
 {
     [Compile]
@@ -1742,14 +1743,13 @@ whose `Create` reads its section; an `"AuthCenter": { "Oidc": { "<Scheme>": { ..
 **Do:**
 1. **Reference CK.ConfigurationModel** (CK-ConfigurationModel, the `explo/uc` line) in the project that declares the
    model, unless it comes through another reference (CK.AppIdentity and CK.AppBuilder bring it).
-2. **Declare the model:** a public `[ConfigurationModel]` class (CK.AppBuilder.Abstractions, namespace `CK.Core`) with a
-   parameterless constructor. Its keys are its public
-   properties with a setter or an `init` accessor: `required` is required, nullable is optional, an initializer is the
+2. **Declare the model:** a public class that implements `IConfigurationModel` (CK.Abstractions, namespace `CK.Core`, U42)
+   with a parameterless constructor. Its keys are its public
+   properties, declared or inherited, with a setter or an `init` accessor: `required` is required, nullable is optional, an initializer is the
    default; a get-only property is a derived member, not a key. An optional `IConfigurationModel.Validate( IConfigurationValidationContext )`
    (the `Path` of the section, `Error` and `Warn`, messages in the invariant culture) reports what the types can't say. From CK.AppIdentity.AuthCenter.Passkey (CK-AppIdentity-Transport):
 
    ```csharp
-   [ConfigurationModel]
    public sealed class AuthCenterPasskeyOptionConfiguration : IConfigurationModel
    {
        public string? RpId { get; init; }
@@ -1799,9 +1799,9 @@ whose `Create` reads its section; an `"AuthCenter": { "Oidc": { "<Scheme>": { ..
        public AuthCenterPasskeyOption( AuthCenterPasskeyOptionConfiguration configuration, IServiceProvider services )
    ```
 
-   A singleton can also be its own model (a `[ConfigurationSection]` type that is a `[ConfigurationModel]` class:
-   `GlobalizationConfiguration`, U40). The constructor has at most one parameter whose type is a `[ConfigurationModel]` class, and the type then has one
-   public constructor; a real object (built by the generated code) takes it in its `StObjConstruct` method
+   A type that is a model is its own model (a `[ConfigurationSection]` singleton: `GlobalizationConfiguration`, U40).
+   The constructor has at most one parameter whose type is a model, and the type then has one
+   public constructor; a real object is configurable only as its own model (U42)
    (`ConfigurationOwner.TryGet` of CK.ConfigurationModel says what a type has, for the engines and the tools).
 4. **A feature driver** (one driver for all the parties, a model per party) designates its model by its base class,
    `ApplicationIdentityFeatureDriver<TModel>` or `ApplicationIdentityStaticFeatureDriver<TModel>` (CK.AppIdentity), and
@@ -1855,7 +1855,7 @@ whose `Create` reads its section; an `"AuthCenter": { "Oidc": { "<Scheme>": { ..
 - **The description of a model** is read by reflection at build time (the App builder, the engines, the configurator); at
   run time, the options engine generates it with the creation of the model (no reflection: an `[UnsafeAccessor]` calls
   its constructor and its `init` setters, so its initializers are its defaults). A type that is not a model (not a
-  `[ConfigurationModel]`, an unsupported property type, no parameterless constructor, not public for an option) fails the
+  concrete class that implements `IConfigurationModel`, an unsupported property type, no parameterless constructor, not public for an option) fails the
   engine run or the App build with the reason.
 - **A configuration key with a value and keys** (`"HttpEndpoint": "true"` and `"HttpEndpoint:Urls"` from two sources) is a
   section: its keys are read.
@@ -2075,7 +2075,7 @@ its options. The type set of a party or a client (`"Types"`, `"ExcludedTypes"`) 
    of your own is an option of the feature: an `IMetricsConsumerOption` (`[PartyFeatureOption( "Name", TypeActivation.Optional )]`,
    its constructor receives its configuration model) whose `CreateConsumer( monitor, log, party )` creates it: the
    "Metrics" driver registers and starts it once its FasterLog is ready.
-5. **A driver of your own that reads its section has a model** (`[ConfigurationModel]` class, U29): the feature driver
+5. **A driver of your own that reads its section has a model** (an `IConfigurationModel` class, U29): the feature driver
    specializes `ApplicationIdentityFeatureDriver<TModel>` (`GetModel( party )`), the client feature takes it in its
    constructor (`ClientFeatureDriver<T, TModel>`), and it stops reading the section and checking its keys. A setting that
    was "on when its section exists" makes the feature `TypeActivation.Optional`. A setting that must be configured on
@@ -2518,15 +2518,14 @@ IConfiguration? appContextConfiguration )`) and a handler reads the Compile view
    types are explicit adds `typeof( GlobalizationConfiguration )` to its
    types when no assembly of the test brings CK.Globalization.Abstractions.
 4. An App aspect of its own becomes a singleton: a type with `[ConfigurationSection( "Name" )]` whose configuration is its
-   model (the `[ConfigurationModel]` parameter of its constructor, or the type itself when it is a `[ConfigurationModel]`
-   class), its engine side an engine attribute on it whose implementation reads its configuration. From
+   model (the model parameter of its constructor, or the type itself when it is a model, an `IConfigurationModel`: U42),
+   its engine side an engine attribute on it whose implementation reads its configuration. From
    CK.Globalization.Abstractions and CK.Globalization.Engine:
 
    ```csharp
    [ConfigurationSection( "Globalization" )]
-   [ConfigurationModel]
    [GlobalizationEngine]
-   public sealed class GlobalizationConfiguration
+   public sealed class GlobalizationConfiguration : IConfigurationModel
    {
        [Compile]
        public IReadOnlyList<string> ActiveCultures { get; init; } = [];
@@ -2563,6 +2562,207 @@ IConfiguration? appContextConfiguration )`) and a handler reads the Compile view
 **Check:** no reference to CK.Globalization.StObj (a `CKDEPRECATED` error names it); no `"Aspects"` key in an App and
 no section of a singleton at the root of an App in `ckonf.json` (the configurator warns); the hosts' `appsettings.json`
 are unchanged. CK-UserManagement, CK-Ng-User-UserProfile, CK-Ng-Admin and CK-Sample-AspNetAuth are migrated this way.
+
+## U41. The engine run is never skipped; the legacy aspects are created in the run
+
+The engine run could be skipped before it started: when a `BaseSHA1` was set (CKSetup), the `G0.cs` and the generated
+assembly carried this signature, and no aspect required a run. This skip is removed: the engine always runs. Gone:
+`EngineConfiguration.ForceRun` and its `<ForceRun>` element (CK.Engine.Configuration, CK-ResourceSpace),
+`IStObjEngineAspect.OnSkippedRun` and `IStObjEngineConfigureContext.CanSkipRun` (CK.StObj.Runtime), `StObjEngine.RunSkipped`
+(its `Initialize` has no `out bool canSkipRun` any more), `RunStatus.Skipped` (CK.Engine) and the `allowSkippedRun`
+parameter of `EngineTestHelperExtensions.RunSuccessfullyAsync` (CK.Testing.Engine), all in CK-StObj.
+
+The legacy aspects (the `EngineConfiguration.Aspects`) are created and configured in the engine run, by an action of
+CK.Engine: the `LegacyEngineConfiguration` builder of the `GenContext` holds the engine configuration, and its closing
+creates the aspects (the `LegacyAspects` product) before the legacy engine collects the types (`LegacyCollect`). An
+action of the `GenContext` that takes the `LegacyEngineConfiguration` can add a legacy aspect configuration before.
+
+**Detect:** `ForceRun` (C#, or a `<ForceRun>` element of a `CKSetup.xml`), `CanSkipRun`, `OnSkippedRun`, `RunSkipped`,
+`RunStatus.Skipped`, `allowSkippedRun`, `RunSuccessfullyAsync( false )`.
+
+**Do:**
+1. Remove the `ForceRun` assignments: a run is never skipped (from CK-Globalization-Engine's `GlobalizationTestHelper`).
+   Before:
+
+   ```csharp
+   // A new generated assembly per run (it is loaded by the test), and the run is never skipped.
+   config.GeneratedAssemblyName = EngineConfiguration.GeneratedAssemblyNamePrefix + DateTime.UtcNow.ToString( ".yMMdHHmsfffff" );
+   config.ForceRun = true;
+   ```
+
+   After:
+
+   ```csharp
+   // A new generated assembly per run (it is loaded by the test).
+   config.GeneratedAssemblyName = EngineConfiguration.GeneratedAssemblyNamePrefix + DateTime.UtcNow.ToString( ".yMMdHHmsfffff" );
+   ```
+
+   A `<ForceRun>` element of a `CKSetup.xml` is ignored: remove it.
+2. A legacy aspect of its own (an `IStObjEngineAspect`) removes its `OnSkippedRun` (from CK-Database's `SqlSetupAspect`).
+   Before:
+
+   ```csharp
+   bool IStObjEngineAspect.OnSkippedRun( IActivityMonitor monitor )
+   {
+       return true;
+   }
+   ```
+
+   After: nothing. An aspect that set `context.CanSkipRun` in its `Configure` removes it (CK-Database's `SetupableAspect`
+   compared the signature of the database with the `BaseSHA1`: the database setup always runs).
+3. A test that called `RunSuccessfullyAsync( false )` (`allowSkippedRun`) calls `RunSuccessfullyAsync()`: it throws when
+   the run fails. A `RunStatus.Skipped` check is gone: a status is `Succeed` or `Failed`.
+4. (New, optional) An engine handler that needs a legacy aspect adds its configuration in the `GenContext`, before the
+   aspects are created (from CK-StObj's `EngineHandlersTests`):
+
+   ```csharp
+   [ReaDI]
+   public void AddAspect( GenContext gen, LegacyEngineConfiguration configuration )
+   {
+       configuration.Configuration.AddAspect( new ContributedAspectConfiguration() );
+   ```
+
+   An action of an App (or of an inner scope) must not take the `LegacyEngineConfiguration`: its closing would wait for
+   the Apps, after the collect.
+
+**Behavior:**
+- The engine always runs: the code is generated (and compiled when asked), the aspects run (the database setup), even
+  when nothing changed. A run without `BaseSHA1` (the App builder, the tests) was never skipped: nothing changes there.
+- The legacy aspects are created in the run: an aspect that can't be created or configured fails the action
+  `CreateAspects` ("The legacy engine failed to create and configure its aspects."), the collect is not called and the
+  run fails.
+- With a `BaseSHA1`, the `G0.cs` and the generated assembly are written again even when they are up to date.
+
+**Check:** none of the detected names is left; the builds and the tests pass. CK-ResourceSpace, CK-StObj, CK-Database,
+CK-Sqlite, CK-TypeScript and CK-Globalization-Engine are migrated this way.
+
+## U42. `IConfigurationModel` is the only marker of a configuration model
+
+A configuration model (U29) is a concrete class that implements `IConfigurationModel` (CK.Abstractions, CK-Abstractions,
+namespace `CK.Core`): `[ConfigurationModel]` (`ConfigurationModelAttribute`) is removed. `IConfigurationModel.Validate`
+has a default implementation that does nothing: a model without validation implements the interface and nothing else.
+
+- **The keys of a model include the properties inherited from its base classes** (they were the properties declared by
+  the class only). A model that can be specialized declares `Validate` as `public virtual`, and an override calls the
+  base one. The engines generate the setter of an inherited key on the class that declares it (`[UnsafeAccessor]`).
+- **A model is its own model:** `ConfigurationOwner.TryGet` (CK.ConfigurationModel, CK-ConfigurationModel) gives the
+  type itself as the model of a type that is a model (it gave no model): the code that handled this case by hand
+  calls `TryGet` only.
+- **A real object (`IRealObject`) is configurable only as its own model:** a real object that is not a model and has a
+  model parameter in its public constructor, or its own decorated properties (`[Compile]`, `[Init]`, `[Run]`), is an
+  error. The parameter of a `StObjConstruct` method no longer designates a model (`ConfigurationOwner.StObjConstructMethodName`
+  is gone).
+
+**Detect:** `[ConfigurationModel]`, `ConfigurationModelAttribute`, `ConfigurationOwner.StObjConstructMethodName`,
+`ConfigurationOwner.IsModel` (a self model handled by hand), a model parameter of a `StObjConstruct` method.
+
+**Do:**
+1. Remove `[ConfigurationModel]` and implement `IConfigurationModel` (from CK-Globalization-Engine's
+   CK.Globalization.Abstractions). Before:
+
+   ```csharp
+   [ConfigurationSection( "Globalization" )]
+   [ConfigurationModel]
+   [GlobalizationEngine]
+   public sealed class GlobalizationConfiguration
+   ```
+
+   After:
+
+   ```csharp
+   [ConfigurationSection( "Globalization" )]
+   [GlobalizationEngine]
+   public sealed class GlobalizationConfiguration : IConfigurationModel
+   ```
+
+   A model that validates itself already implements it: it only loses its attribute (from CK-Database's
+   CK.SqlServer.Setup.Model). Before:
+
+   ```csharp
+   [ConfigurationModel]
+   public sealed class SqlServerConfiguration : IConfigurationModel
+   ```
+
+   After:
+
+   ```csharp
+   public sealed class SqlServerConfiguration : IConfigurationModel
+   ```
+
+2. Code that finds the model of a type calls `ConfigurationOwner.TryGet` only (from CK-AppBuilder's
+   `SingletonCompileValues`). Before:
+
+   ```csharp
+   Type? modelType;
+   if( ConfigurationOwner.IsModel( singleton ) )
+   {
+       modelType = singleton;
+   }
+   else if( !ConfigurationOwner.TryGet( singleton, out modelType, out _, out var ownerError ) )
+   {
+   ```
+
+   After:
+
+   ```csharp
+   // A singleton that is a configuration model is its own model (ConfigurationOwner.TryGet).
+   if( !ConfigurationOwner.TryGet( singleton, out var modelType, out _, out var ownerError ) )
+   {
+   ```
+
+   A code that lists the configurable types and gives `TryGet` any type sees a plain model as its own model: it keeps it
+   only when the model is configured as such (CK-Configurator's `TypeAnalyzer` keeps a model that is a
+   `[ConfigurationSection]` singleton).
+3. A specialized model (from CK-ConfigurationModel's tests):
+
+   ```csharp
+   public class BaseModel : IConfigurationModel
+   {
+       /// <summary>
+       /// Gets the name.
+       /// </summary>
+       public string Name { get; init; } = "base";
+
+       [Compile]
+       public int Level { get; init; } = 1;
+
+       public virtual void Validate( IConfigurationValidationContext context )
+       {
+           if( Name.Length == 0 ) context.Error( $"'{context.Path}:Name' is empty." );
+       }
+   }
+
+   public sealed class DerivedModel : BaseModel
+   {
+       public int Extra { get; init; } = 2;
+
+       public override void Validate( IConfigurationValidationContext context )
+       {
+           base.Validate( context );
+           if( Extra < 0 ) context.Error( $"'{context.Path}:Extra' is negative." );
+       }
+   }
+   ```
+
+   The section of a `DerivedModel` has the keys `Name`, `Level` and `Extra`. A base class that declares a key must be
+   public when an engine generates the model (an option, a feature, a client feature).
+4. A real object configured by a model is the model: it implements `IConfigurationModel` (its settable properties are
+   the keys of its section) instead of receiving a model.
+
+**Behavior:**
+- The section of a specialized model accepts the keys of its base classes (they were unknown keys), and its JSON Schema
+  describes them.
+- A property that hides an inherited one is an error of the model ("... has two properties 'X' (a property hides an
+  inherited one): a key is declared once.").
+- A real object that is not a model with a model parameter or its own configuration properties fails:
+  "'X' is a real object that is not a configuration model and has ...: a real object is configurable only as its own
+  model (an IConfigurationModel)."
+- The error of a type that is not a model says "it must be a concrete class that implements IConfigurationModel".
+
+**Check:** no `[ConfigurationModel]` is left; the builds and the tests pass. CK-Abstractions, CK-ResourceSpace,
+CK-ConfigurationModel, CK-Engine, CK-StObj, CK-AppBuilder, CK-Globalization-Engine, CK-AppIdentity, CK-Cris,
+CK-Metrics, CK-AspNet, CK-TypeScript, CK-Database, CK-AppIdentity-Transport, CK-AppHost-Desktop, CK-Mailer,
+CK-TS-AspNet, CK-TS-Angular, CK-UserManagement, CK-Ng-User-UserProfile and CK-Configurator are migrated this way.
 
 ## The final checklist
 
@@ -2633,3 +2833,7 @@ are unchanged. CK-UserManagement, CK-Ng-User-UserProfile, CK-Ng-Admin and CK-Sam
 36. No reference to CK.Globalization.StObj, no App aspect (`[AppAspect]`, `IAppAspectApply`) and no `"Aspects"` key in
     an App are left; the sections of the singletons (`"Globalization"`, `"CrisExecutionHost"`) are in the `"Singletons"`
     of their App, a `"$LOCK"` on them starts with `Singletons:` (U40).
+37. No `ForceRun`, `CanSkipRun`, `OnSkippedRun`, `RunSkipped`, `RunStatus.Skipped` nor `allowSkippedRun` is left (U41).
+38. No `[ConfigurationModel]` is left: every model implements `IConfigurationModel`; no code handles a self model
+    by hand (`ConfigurationOwner.TryGet`), no real object takes a model or has configuration properties without
+    being a model (U42).
