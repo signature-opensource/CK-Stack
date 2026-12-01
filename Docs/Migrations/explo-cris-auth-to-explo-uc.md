@@ -11,7 +11,7 @@ the **Behavior** and a **Check**.
 
 | Id | Area | Breaking? |
 |---|---|---|
-| [U1](#u1-the-builders-configuration-ckonfjson-the-hosts-appsettingsjson-are-projections) | The builder's configuration: the `ckonf.json` of a builder (its App or its Apps, their party, the client applications declared with their features and their type set, the aspects); the hosts' `appsettings.json` are generated from it | Yes (the builders, the hosts' configuration) |
+| [U1](#u1-the-builders-configuration-ckonfjson-the-hosts-appsettingsjson-are-projections) | The builder's configuration: the `ckonf.json` of a builder (its App or its Apps, their party, the client applications declared with their features and their type set, the configurable real objects); the hosts' `appsettings.json` are generated from it | Yes (the builders, the hosts' configuration) |
 | [U3](#u3-the-client-features) | The client features: a `PartyClient` is a bag of `ClientFeature` ("TypeScript", "NgApp", "Hosting"), `IPartyClientFactory` and `TypeScriptClient` are gone | Yes (the code that builds or reads clients, the running status) |
 | [U2](#u2-one-httpendpoint-per-local-party) | One HttpEndpoint per local party: `Local:HttpEndpoint` has its `Urls` (or `Kestrel`) directly, `ConfigureHttpEndpoint`, `HttpEndpointFeatureDriver.Endpoint` | Yes (the configuration of the parties, the application's configuration of the endpoint) |
 | [U4](#u4-the-features-are-declared-by-their-key-allowfeatures-and-disallowfeatures-are-gone) | The features are declared by their key (`true`, the section, `false`): `AllowFeatures` and `DisallowFeatures` are gone | Yes (configuration) |
@@ -24,13 +24,13 @@ the **Behavior** and a **Check**.
 | [U11](#u11-the-mail-features-mailsender-and-mailrelay) | The mail features: "EmailSender" becomes "MailSender" (named senders per local party, the "MailKit" option), the relay "MailSender" becomes "MailRelay" (several relays, a sender each) | Yes (configuration, the sender kinds, the relay packages) |
 | [U12](#u12-the-fluid-aspect-is-gone) | The Fluid aspect is gone: the engine of a template package checks its templates | Yes (the builders and tests that configure it) |
 | [U13](#u13-pfeature-is-renamed-model) | "PFeature" is renamed "Model": `[IsModel]`, `[IsModelDefiner]`, `[RemoveModel]` | Yes (the `AssemblyInfo.cs` that use them) |
-| [U14](#u14-the-database-is-the-sqlserver-aspect-of-ckonfjson) | The database is the "SqlServer" AppContext aspect of `ckonf.json`; the aspects are types of the models; the required engines are checked | Yes (the builders, the run time connection string) |
+| [U14](#u14-the-database-is-the-sqlserver-real-object-of-ckonfjson) | The database is the "SqlServer" configurable real object of `ckonf.json` (its `"RealObjects"`, U44); the required engines are checked | Yes (the builders, the run time connection string) |
 | [U15](#u15-globalization-is-configured-in-ckonfjson) | Globalization is configured in `ckonf.json` (the "Globalization" singleton, U40): the engine configurations of a `CKSetup.xml` are gone | Yes (a `CKSetup.xml` that names them) |
 | [U16](#u16-the-central-configuration-of-a-solution) | The central configuration of a solution: a `ckonf.json` at the root of the repository describes its builders and the links between their parties, the builders' `ckonf.json` are generated from it | No (optional) |
 | [U17](#u17-the-fleets-and-the-templates-of-parties) | The fleets and the templates of parties: `"InstanceCount"`/`"Instances"` on an App (one process per instance, `--Instance`) or on an entry of `"Parties"` (a tenant domain or a remote per instance), the `{Index}`/`{Name}` placeholders; `"MaxInstanceCount"` opens a fleet to dynamic instances, enlisted by approval, and a tenant template to run-time tenants; a local party runs in one process at a time; `ICoreKeyStore.DeleteAllKeys` | Yes (a custom `ICoreKeyStore`); behavior |
 | [U18](#u18-the-configuration-levels-and-lock) | The configuration levels (`[Compile]`, `[Init]`, `[Run]`): the `[Compile]` values of a model and the values that a `"$LOCK"` in `ckonf.json` restricts to `Compile` are burnt in the generated code, not in the host's `appsettings.json` (a secret by its handle); a package restricts the values of a kind of party (`[ConfigurationLock]`: KeyManagement's `AutoTrustKey` is `Never` on an Opened remote template, checked at build time) | Behavior (an Opened remote template with another `AutoTrustKey` fails the build) |
 | [U19](#u19-the-run-properties-and-the-dynamic-configuration) | The run properties: `[ConfigurationSection]` on an App singleton, `[Run]` on its properties; CK.Cris.DynamicConfiguration initializes them from the configuration and changes them by a command (CK.IO.DynamicConfiguration), CK.AppIdentity.DynamicConfiguration keeps the changes; `CrisExecutionHost.ParallelRunnerCount` is one | No (new) |
-| [U20](#u20-the-secrets) | The secrets: a secret in `ckonf.json` is a handle `{ "$SECRET": "<Name>" }`, projected as is (a secret of the Compile level: its value burnt by the build); the host resolves it at start from the configuration key `Secrets:<Name>` (`#Dev/Secrets.json` in development); `[ConfigurationSecret]`, `AppConfiguration.AddSecretKey`; the "SqlServer" aspect accepts a handle | No (new); `SqlServerAspect.Databases` items are `SqlServerAspect.DatabaseConfiguration` |
+| [U20](#u20-the-secrets) | The secrets: a secret in `ckonf.json` is a handle `{ "$SECRET": "<Name>" }`, projected as is (a secret of the Compile level: its value burnt by the build); the host resolves it at start from the configuration key `Secrets:<Name>` (`#Dev/Secrets.json` in development); `[ConfigurationSecret]`, `AppConfiguration.AddSecretKey`; the "SqlServer" real object accepts a handle | No (new) |
 | [U21](#u21-the-scheme-families-are-options-of-the-authcenter) | The scheme families of the AuthCenter are its options: `AuthCenterOidcOption` ("Oidc"), `AuthCenterPasskeyOption` ("Passkey"), `AuthCenterPasswordOption` ("Password": the "Basic" scheme), `AuthCenterWeakOption` ("Weak"), `IAuthCenterSchemeFamilyOption`; a scheme is available only through an enabled family and its provider; the family feature drivers, `IAuthCenterSchemeConfiguration` and `LocalAuthCenter.GetSchemeSettings` are gone | Yes (an AuthCenter references the families of its logins, a family of its own, a test that registers the family types); configuration (`"AuthCenterOidc"`/`"AuthCenterPasskey"` keys) |
 | [U22](#u22-the-payload-of-the-oidc-login-provider-is-an-ioidcloginpayload) | The payload of the "Oidc" login provider implements `IOidcLoginPayload` (CK.AuthenticationInfo.Oidc, CK-Auth-Abstractions): the AuthCenter fills it without reflection and checks it when a login starts | Yes (an "Oidc" login provider of its own) |
 | [U23](#u23-the-deployments) | The deployments: the folders of `Deployment/` next to the central `ckonf.json` (`#Production`, `Paris/Shop/#Staging`) are overlays of it (JSON Merge Patch, `"$BASE"`), merged in `ckonf.merged.json` by every builder run; the values per deployment (`"$PER_DEPLOYMENT"`, `[ConfigurationPerDeployment]`, the HttpEndpoint's `Urls`, the Transport's `ListeningAddress`, the address of a remote and of a link) must be written by each deployment | No (new); behavior (a deployment that inherits a value per deployment fails the build) |
@@ -39,8 +39,8 @@ the **Behavior** and a **Check**.
 | [U26](#u26-the-pre-authorized-enlistment-ticket) | The pre-authorized enlistment ticket: "Expect a party" (approval page) or `ckey ticket open` on the Authentication Center opens a one-time ticket, the party starts with it (`Local:KeyManagement:EnlistTicket`, an optional secret handle `{ "$SECRET?": "Enlist:Worker2" }`) and is trusted at once; it carries the anchor of the center | No (new) |
 | [U27](#u27-the-routes-are-gone-a-system-is-a-star-around-its-authentication-center) | The routes are gone: a System is a star around its Authentication Center (a command beyond one hop goes through it); the approval page is the client application with the "Enlistment" fact, stated by the center; the pending approvals are asked through the hub; `RouteHosts` is removed (a setup error) | Yes (a `RouteHosts` configuration, the route APIs) |
 | [U28](#u28-the-dataprotection-key-ring-is-in-the-store-of-the-party) | The DataProtection key ring is in the private store of the root party (`-Local/DataProtection-Keys`), encrypted by the secret `KeyRingKey`, the CNG store (the TPM), DPAPI on Windows, or nothing (a warning outside `#Dev`) | Yes (a store created before: its keys can't be opened; delete it in development) |
-| [U30](#u30-a-builder-manages-an-appcontext) | A Builder manages an AppContext (its Apps and the AppContext aspects that apply to all of them: one engine run): the central configuration keys the `"AppContexts"` by name (`"RootPath"`: the folder of its projects), the Builder is `{RootPath}/{Name}.Builder`, the single App is the party of the AppContext name (`"$Front"`), the Builder aspects are AppContext aspects (`AppContextAspectAttribute`, `IAppContextAspect`...), `AppBuilderConfiguration` is `AppContextConfiguration`, a deployment lists `"AppContexts"`; a host references the Builder of its AppContext (any `*.Builder`) | **Yes:** `"Builders"` becomes `"AppContexts"`, the Builders are renamed, the aspect types are renamed |
-| [U29](#u29-a-section-can-be-a-configuration-model) | A section can be a configuration model: a class that implements `IConfigurationModel` (CK.Abstractions, read by CK.ConfigurationModel, U42), one per configurable type, designated by its constructor (a parameter of an aspect, an option or a client feature: `ClientFeatureDriver<T, TModel>`) or, for a feature driver, by its base class (`ApplicationIdentityFeatureDriver<TModel>`, `GetModel( party )`), read key by key along the `"Defaults"` and validated, described as a JSON Schema; "Globalization", "HttpEndpoint" (and "InProcess", "ForwardedHeaders"), "DesktopNgApp" (U31), "AuthCenter" (and "Oidc", "Passkey", "PasswordLost", "UserInvitation"), "MailSender" (and "MailKit"), the "SqlServer" AppContext aspect have one; a secret read before the handles are resolved is a `ConfigurationSecretValue` | **Yes:** the Oidc schemes move to `"Oidc": { "Schemes": { ... } }`, the MailKit senders to `"MailKit": { "Senders": { ... } }`, MailKit's `"UseSsl"` is gone; behavior (the unknown keys are the reader's errors, the AuthCenter's settings are read with its `"Defaults"`, every model is validated: nested, items, entries) |
+| [U30](#u30-a-builder-manages-an-appcontext) | A Builder manages an AppContext (its Apps and the configurable real objects that they share: one engine run): the central configuration keys the `"AppContexts"` by name (`"RootPath"`: the folder of its projects), the Builder is `{RootPath}/{Name}.Builder`, the single App is the party of the AppContext name (`"$Front"`), the Builder aspects were renamed AppContext aspects (gone since: U45), `AppBuilderConfiguration` is `AppContextConfiguration`, a deployment lists `"AppContexts"`; a host references the Builder of its AppContext (any `*.Builder`) | **Yes:** `"Builders"` becomes `"AppContexts"`, the Builders are renamed, the aspect types are renamed |
+| [U29](#u29-a-section-can-be-a-configuration-model) | A section can be a configuration model: a class that implements `IConfigurationModel` (CK.Abstractions, read by CK.ConfigurationModel, U42), one per configurable type, designated by its constructor (a parameter of an aspect, an option or a client feature: `ClientFeatureDriver<T, TModel>`) or, for a feature driver, by its base class (`ApplicationIdentityFeatureDriver<TModel>`, `GetModel( party )`), read key by key along the `"Defaults"` and validated, described as a JSON Schema; "Globalization", "HttpEndpoint" (and "InProcess", "ForwardedHeaders"), "DesktopNgApp" (U31), "AuthCenter" (and "Oidc", "Passkey", "PasswordLost", "UserInvitation"), "MailSender" (and "MailKit"), the "SqlServer" real object have one; a secret read before the handles are resolved is a `ConfigurationSecretValue` | **Yes:** the Oidc schemes move to `"Oidc": { "Schemes": { ... } }`, the MailKit senders to `"MailKit": { "Senders": { ... } }`, MailKit's `"UseSsl"` is gone; behavior (the unknown keys are the reader's errors, the AuthCenter's settings are read with its `"Defaults"`, every model is validated: nested, items, entries) |
 | [U31](#u31-a-host-runs-with-ckomposableapphostrun-a-package-of-the-app-can-run-it) | A host runs with `CKomposableAppHost.Run` (synchronous, the exit code), its project is `Microsoft.NET.Sdk`/`Exe`; a package of the App can run it (`IAppHostRunner`, CK.AppHost); a deployment can package an App as a desktop application (CK.Ng.AppHost.DesktopNgApp of the new repository CK-AppHost-Desktop, the "DesktopNgApp" option of a client's "NgApp") | **Yes:** `RunAsync` is gone; behavior (a host project is a plain executable) |
 | [U32](#u32-a-section-is-read-only-through-its-owners-model) | A section is read only through its owner's model: the `[Compile]` values of a model are read by the build and burnt (NgApp's `RequestPath` and `DevServerPort`); a component without model has no configuration of its own (its keys are its options); the reading follows `StrictConfigurationMode` (a warning in `#Dev`); a client's `"Types"` are type names; Transport's `ListeningAddress` is keyed by transport type; KeyManagement reads its local keys on the party only (`[ConfigurationNoDefaults]`); "Metrics" (its consumers are its options) and "CrisHttpSender" are optional with a model | **Yes:** configuration (`"Hosting"`, `"Types"`, `"ListeningAddress"`, the Metrics consumers), a driver that reads its section by hand; behavior (an unknown key is an error outside `#Dev`) |
 | [U33](#u33-the-architecturemd-of-a-host) | The builder writes an `architecture.md` next to each host's `appsettings.json`: the App described from its content (its projects, its type set, its configurable types by package, its aspects, its party and clients with their features, options and compile time choices; a deployed host publishes it with its deployment and its publication); `appsettings.json` has the run time keys only (`"ProjectCompileKeys"` is gone) | **Yes:** a `"ProjectCompileKeys"` root key; commit the generated files |
@@ -54,12 +54,16 @@ the **Behavior** and a **Check**.
 | [U41](#u41-the-engine-run-is-never-skipped-the-legacy-aspects-are-created-in-the-run) | The engine run is never skipped: `EngineConfiguration.ForceRun`, `IStObjEngineConfigureContext.CanSkipRun`, `IStObjEngineAspect.OnSkippedRun`, `RunStatus.Skipped` are gone; the legacy aspects are created in the run (`LegacyEngineConfiguration`: a `GenContext` handler can add one) | **Yes:** the code that names them; behavior (the engine and the database setup always run) |
 | [U42](#u42-iconfigurationmodel-is-the-only-marker-of-a-configuration-model) | `IConfigurationModel` is the only marker of a configuration model (`[ConfigurationModel]` is gone, `Validate` is optional); the keys of a model include its inherited properties; a model is its own model (`ConfigurationOwner.TryGet`); a real object is configurable only as its own model | **Yes:** the models; behavior (the inherited keys are read) |
 | [U43](#u43-a-singletons-section-is-singletonsname-at-run-time-too) | A singleton's section is `"Singletons:Name"` at run time too: the App builder writes the `"Singletons"` of an App as is in the host's `appsettings.json` (no projection to the root), a run-time reader reads `"Singletons:Name"`, a run property's path is `"Singletons:Name:Property"`; `ConfigurationRunProperty.ConfigurationPath` is gone | **Yes:** a reader of a singleton's section, a run property's path; configuration (the hosts' `appsettings.json`) |
+| [U44](#u44-the-configurable-real-objects-configurablerealobject-the-realobjects-of-an-appcontext) | The configurable real objects: a real object that is its own configuration model declares `[ConfigurableRealObject( "Name" )]` (CK.Abstractions); it is configured in the `"RealObjects"` of its AppContext, at the same path in the hosts (`"RealObjects:Name"`), and gets its start values from the host's configuration before any `ConfigureServices`; `IConfigurationSectionAttribute`; `GenContext.TryReadConfiguration` reads it | No (new) |
+| [U45](#u45-the-appcontext-aspects-are-gone-the-database-is-the-sqlserver-real-object) | The AppContext aspects are gone (`[AppContextAspect]`, `[AppContextAspectOption]`, `IAppContextAspectApply`, `AppBuilderContext.Aspects`/`TryResolveSecret`, `ProjectValue( path, value, origin )`, the `"Aspects"` of an AppContext); the database is the "SqlServer" real object (`SqlServerConfiguration`; `SqlServerAspect` is gone): `"RealObjects": { "SqlServer" }`, `"RealObjects:SqlServer"` in the hosts | **Yes:** configuration (`"Aspects"`, the host path of the connection string), an AppContext aspect of its own |
+| [U46](#u46-gencontexttryreadbuildconfiguration-the-whole-model-of-a-real-object-at-build-time) | `GenContext.TryReadBuildConfiguration`: the whole model of a configurable real object for an action at build time, its secrets resolved (burnt, development, never in the build of a deployment); `GenContext.IsDeploymentBuild`; `CKEngine.RunAsync( ..., developmentSecrets, isDeploymentBuild )` | No (new) |
 
 ## U1. The builder's configuration: `ckonf.json` (the hosts' `appsettings.json` are projections)
 
 A builder ("XXX.Builder", run by `CKomposableAppBuilder` of CK.AppBuilder) can have a `ckonf.json`: the configuration of
 what it builds in one engine run, its **App** (or its **Apps**: an App is an "X.App"/"X.Host" pair, one process, its
-root party and its tenants) with the configuration of its host, and the **aspects**. The engine
+root party and its tenants) with the configuration of its host, and the **configurable real objects** that its Apps
+share (the database: U14, U44). The engine
 configuration is deduced from it (an App is a BinPath of the engine), and the `appsettings.json` of each host is
 generated from it. It is the first step of the Unified Configuration. A builder without `ckonf.json` works as before (its
 `CKSetup.xml`), but the help that added the client applications to the host's `appsettings.json` (M14 of the cris-auth
@@ -73,8 +77,8 @@ guide) is gone: migrate.
 
 1. **Create `ckonf.json` in the builder project.** A Builder manages an AppContext (U30), named after it
    ("Front.Builder" manages the AppContext "Front"). Its single App, `"App": { ... }`, is its party: "$Front" (the name
-   of an App is its party name; `"Name"` departs from it). An AppContext of several Apps (sharing the AppContext aspects:
-   one database) lists them, `"Apps": [ { "Name": "$Back1", ... }, { "Name": "$Back2", ... } ]`
+   of an App is its party name; `"Name"` departs from it). An AppContext of several Apps (sharing their configurable real
+   objects: one database) lists them, `"Apps": [ { "Name": "$Back1", ... }, { "Name": "$Back2", ... } ]`
    (CK-Sample-MultiBinPath); `"App"` and `"Apps"` together are an error, the names are unique. The projects of an App
    are named after it without the `$`: the App "$Front" is the "../Front.App" project (its bin folder is the Builder's:
    `bin/{Configuration}/{TargetFramework}`; its engine BinPath is "Front") and the "../Front.Host" project. `"AppProject"` and `"HostProject"` (relative to the `ckonf.json` folder) depart from this
@@ -112,7 +116,7 @@ guide) is gone: migrate.
    }
    ```
 
-   The root of `ckonf.json` has `"App"` (or `"Apps"`) and `"Aspects"` (see step 3); any other key is an error. A solution of several builders can describe them in one central
+   The root of `ckonf.json` has `"App"` (or `"Apps"`) and `"RealObjects"` (see step 3); any other key is an error. A solution of several builders can describe them in one central
    configuration instead (U16).
 
 2. **Move the client applications into their declaration.** A client is a bag of client features. A
@@ -152,9 +156,9 @@ guide) is gone: migrate.
 
 3. **Move the other BinPath settings:**
    - `<Globalization ActiveCultures="fr, en" />` becomes the "Globalization" singleton of the App:
-     `"Singletons": { "Globalization": { "ActiveCultures": "fr, en" } }` (or an array of culture names, U40). The aspects
-     are compile time, keyed by their name, at the root of `ckonf.json` (the aspects of the whole builder); an aspect
-     that no package handles is a build error ("No package handles the aspect ...");
+     `"Singletons": { "Globalization": { "ActiveCultures": "fr, en" } }` (or an array of culture names, U40). The
+     configurable real objects (the database: U14) are keyed by their name in the `"RealObjects"` at the root of
+     `ckonf.json`, shared by the Apps (U44); a key that no App holds is a build error;
    - the `Types` (with their `Kind`), `ExcludedTypes`, `Assemblies`, `DiscoverAssembliesFromPath`, `CompileOption`,
      `GenerateSourceFiles` of a `<BinPath>` become keys of the App (`"Types": [ { "Name": "...", "Kind": "IsScoped" } ]`).
 
@@ -596,8 +600,7 @@ options itself (`PartyComponentOptionDirectory.TrySelect` followed by `Create`).
   option of a client feature).
 - The name of an option is unique among the options of its owner; a `TypeActivation.Required` option is always enabled.
 - **An option can require a configurable type of its level or above** (`[Requires<T>]`, not optional): a party feature
-  for an option of a feature driver or of a client feature (`[Requires<MailSenderFeatureDriver>]`), an aspect for an
-  option of an aspect. Outside the options of its owner, the requirement doesn't order it but means "only with it", as
+  for an option of a feature driver or of a client feature (`[Requires<MailSenderFeatureDriver>]`). Outside the options of its owner, the requirement doesn't order it but means "only with it", as
   between options: an option enabled by default is disabled without it (an information is logged), an option enabled
   explicitly (or required) is an error, at run time and, for an explicit option of a party, at build time. An option of
   a party component can require a feature driver only (the engine refuses another type).
@@ -633,7 +636,7 @@ Two moves keep the package names:
   a `<PackageReference>` only takes the new version.
 - **The declarations of the configuration** are in **CK.AppBuilder.Abstractions** (CK-Abstractions, 32.0.0-0.uc): the
   configuration attributes of CK.Abstractions (`IConfigurableTypeAttribute`, `TypeActivation`, `[Configuration...]`),
-  `IConfigurationModel`, the aspect declarations (`[AppContextAspect]`, its options; `ICKomposableAppBuilder` is in CK.Engine.Configuration), `[PartyFeature]`, `[PartyFeatureOption]`,
+  `IConfigurationModel` (`ICKomposableAppBuilder` is in CK.Engine.Configuration), `[PartyFeature]`, `[PartyFeatureOption]`,
   `IPartyComponent`, `IApplicationIdentityFeatureDriver`, `IPartyComponentOption<TOwner>`, `[PartyClientFeature]`,
   `[PartyClientFeatureOption]` and `[PartyClientFact]` (its `IsValidKey` and `IsValidValue` are the rules of the facts).
   The namespaces don't change. CK.AppIdentity and CK.Engine.Configuration bring it: only a project that uses them
@@ -798,11 +801,12 @@ assembly that still uses them is classified by its references only.
 
 **Check:** no `PFeature` is left. CK-Cris-TypeScript (CK.Cris.AspNet) and CK-Sqlite (CK.Sqlite.Model) are migrated this way.
 
-## U14. The database is the "SqlServer" aspect of `ckonf.json`
+## U14. The database is the "SqlServer" real object of `ckonf.json`
 
-An aspect is now a configurable type of a model, found in the type sets of the Apps: the database is the "SqlServer"
-AppContext aspect (`SqlServerAspect`, CK.SqlServer.Setup.Model, CK-Database), configured in the root `"Aspects"` of the
-builder's `ckonf.json`. The 3 steps setup (Setupable) is an implementation detail of it: it has no configuration of its own.
+The database is a configurable type of a model, found in the type sets of the Apps: the "SqlServer" configurable real
+object (`SqlServerConfiguration`, CK.SqlServer.Setup.Model, CK-Database: U44), configured in the `"RealObjects"` at the
+root of the builder's `ckonf.json` (of its AppContext in a central configuration). The 3 steps setup (Setupable) is an
+implementation detail of it: it has no configuration of its own.
 
 **Detect:** a `CKSetup.xml` with `SetupableAspectConfiguration` or `SqlSetupAspectConfiguration`; a builder's `Program.cs`
 that calls `EnsureAspect<SetupableAspectConfiguration>()` or `EnsureAspect<SqlSetupAspectConfiguration>()`; a
@@ -812,7 +816,7 @@ configuration key `AppIdentity:Local:SqlServer:DefaultDatabaseConnectionString`.
 1. Move the database configuration to the root of the builder's `ckonf.json` (from CK-Ng-Admin's sample):
 
    ```jsonc
-   "Aspects": {
+   "RealObjects": {
      "SqlServer": { "DefaultDatabaseConnectionString": "Server=.;Database=AdminSampleDB_LOCAL;Integrated Security=True;TrustServerCertificate=true" }
    },
    ```
@@ -821,25 +825,23 @@ configuration key `AppIdentity:Local:SqlServer:DefaultDatabaseConnectionString`.
    "AutoCreate": true }`), `GlobalResolution`, `IgnoreMissingDependencyIsError`. Remove the `<Aspect>` elements from the
    `CKSetup.xml` (and the file when nothing is left in it), and the `EnsureAspect` code from the `Program.cs` (it becomes
    `return await CKomposableAppBuilder.RunAsync();`).
-2. The run time connection string is `"SqlServer": { "DefaultDatabaseConnectionString" }`, a root section of the host's
-   `appsettings.json` (projected from `ckonf.json`); `AppIdentity:Local:SqlServer:...` never applied (the section is
-   `CK-AppIdentity`).
-3. A model package that brings an aspect declares it: a package decorated with `[AppContextAspect( "Name", TypeActivation.X )]`
-   (CK.AppBuilder.Abstractions, namespace `CK.Setup`), whose constructor reads its `IConfiguration` section and that
-   implements `IAppContextAspectApply` (CK.Engine.Configuration: the `IAppContextAspect` of CK.AppBuilder.Abstractions is
-   a marker), whose `Apply` configures the engine (see the README of the App builder model, CK.Engine.Configuration). What
-   an App configures is its singletons (U40).
+2. The run time connection string is `"RealObjects:SqlServer:DefaultDatabaseConnectionString"` of the host's
+   `appsettings.json` (the section is written at the same path, U44); the default database (`SqlDefaultDatabase`) takes
+   it from `SqlServerConfiguration`, whose start values are read from it. `AppIdentity:Local:SqlServer:...` never
+   applied (the section is `CK-AppIdentity`).
+3. A model package that configures what the Apps of an AppContext share declares a configurable real object (U44); its
+   engine side is an engine attribute on it (U46). What an App configures is its singletons (U40).
 
 **Behavior:**
-- "SqlServer" is present as soon as an App references CK.SqlServer.Setup.Model (`TypeActivation.ByDefault`); without
-  `DefaultDatabaseConnectionString`, the build fails. Tests that build their `EngineConfiguration`
+- "SqlServer" applies as soon as an App references CK.SqlServer.Setup.Model (a real object has no activation:
+  `"SqlServer": false` is an error); without `DefaultDatabaseConnectionString`, the build fails. Tests that build their `EngineConfiguration`
   (`EnsureSqlServerConfigurationAspect`) are unchanged.
 - An unknown key of the "SqlServer" section, an invalid value: the build fails.
 - The engines that the models require (their `[RequiredEngine]`) must be referenced by the builder (or the test
   project): the missing ones are listed in one error before the run (they were a `TypeLoadException` deep in it).
 
 **Check:** no `SetupableAspectConfiguration` nor `SqlSetupAspectConfiguration` in a builder; the hosts' `appsettings.json`
-have a `"SqlServer"` section. CK-Ng-Admin, CK-Ng-User-UserProfile, CK-Ng-Zorro-Contrib, CK-Sample-AspNetAuth (Auth3)
+have a `"RealObjects": { "SqlServer" }` section (unless its values are burnt: U18). CK-Ng-Admin, CK-Ng-User-UserProfile, CK-Ng-Zorro-Contrib, CK-Sample-AspNetAuth (Auth3)
 and CK-Sample-MultiBinPath (two Apps, one database) are migrated this way.
 
 ## U15. Globalization is configured in `ckonf.json`
@@ -890,7 +892,7 @@ sections (`Logging`, `CK-Monitoring`), or describe the two sides of a connection
      "AppContexts": {
        "Auth3": {
          "RootPath": "Auth3",
-         "Aspects": { "SqlServer": { "DefaultDatabaseConnectionString": "Server=.;Database=CKSampleAuth3;Integrated Security=True;TrustServerCertificate=true" } },
+         "RealObjects": { "SqlServer": { "DefaultDatabaseConnectionString": "Server=.;Database=CKSampleAuth3;Integrated Security=True;TrustServerCertificate=true" } },
          "App": {
            "Defaults": { "Transport": { "ListeningAddress": { "tcp": "127.0.0.1:37300" } } },
            "Local": { "AuthCenter": { ... } }
@@ -910,7 +912,7 @@ sections (`Logging`, `CK-Monitoring`), or describe the two sides of a connection
 
    - **`"AppContexts"`** are keyed by their name (U30); `"RootPath"` (optional, relative to the root, downward only) is
      the folder of the Builder (`{RootPath}/{Name}.Builder`) and of the projects of the Apps. The entry of an
-     AppContext is the content of its Builder's `ckonf.json` (U1: `"Aspects"`, `"App"` or `"Apps"`) without what the
+     AppContext is the content of its Builder's `ckonf.json` (U1: `"RealObjects"`, `"App"` or `"Apps"`) without what the
      other keys give.
    - **`"Domain"`** (and `"Environment"`, `#Dev` by default) gives the `FullName` of each App that doesn't write it:
      `{Domain}/{Party}/{Environment}` (the name of an App is its party: U24). `"Domain"` and `"GlobalDomainPrefix"` also
@@ -1083,8 +1085,8 @@ The configuration can only lower a level, with a `"$LOCK"`. It is new: nothing t
 value fixed by its build uses it.
 
 **Detect:** an Opened remote template (`"MaxInstanceCount"` on an entry of `"Parties"`, or a link to an Opened fleet)
-whose `"KeyManagement": { "AutoTrustKey" }` is not `"Never"`; an `IAppBuilderContributor` (or an aspect) of your own that
-reads a section of the hosts' configuration at start, or projects a value (`AppConfiguration.ProjectValue`).
+whose `"KeyManagement": { "AutoTrustKey" }` is not `"Never"`; an `IAppBuilderContributor` of your own that reads a
+section of the hosts' configuration at start, or projects a value (`AppConfiguration.ProjectValue`).
 
 **Do:**
 1. To fix a value at build time, write a `"$LOCK"` in the object that holds it (in a builder's `ckonf.json`, or in the
@@ -1092,7 +1094,7 @@ reads a section of the hosts' configuration at start, or projects a value (`AppC
    `ckonf.json`, Auth3's database):
 
    ```jsonc
-   "Aspects": {
+   "RealObjects": {
      "SqlServer": {
        "DefaultDatabaseConnectionString": "Server=.;Database=CKSampleAuth3;Integrated Security=True;TrustServerCertificate=true",
        "$LOCK": { "DefaultDatabaseConnectionString": "Compile" }
@@ -1109,9 +1111,8 @@ reads a section of the hosts' configuration at start, or projects a value (`AppC
    approval only.
 3. A contributor of your own declares what it reads at start, so that a `"$LOCK"` can restrict it:
    `AppConfiguration.DeclareInitSection( path )`; its sections of a kind (the parties of the AppIdentity contributor):
-   `AppConfiguration.DeclareAnchor( path, kinds, fallbacks )`. An aspect that projects a value from its configuration
-   gives its origin: `ProjectValue( path, value, origin )` (the configuration path of the value, `"ckonf:Aspects:SqlServer:DefaultDatabaseConnectionString"`):
-   a `"$LOCK"` on the origin burns the projected value. A package restricts the values of a kind of party with
+   `AppConfiguration.DeclareAnchor( path, kinds, fallbacks )`. The section of a configurable real object is written at
+   its path in the hosts (U44): a `"$LOCK"` in it burns its values in each App that receives it. A package restricts the values of a kind of party with
    `[ConfigurationLock( "OpenedRemoteTemplate:AutoTrustKey", ConfigurationLevel.Compile, Value = "Never" )]` on its feature
    driver: the kind of the parties ("Party", "Local", "TenantDomain", "TenantTemplate", "Remote", "RemoteTemplate",
    "OpenedRemoteTemplate", or "Client" for a client feature), then the path in the type's section. On an option, the
@@ -1228,7 +1229,7 @@ with `Password=`); secrets in the user-secrets of a host (`UserSecretsId` in its
    ```
 
    `"$SECRET"` is the only key of its object; a name is made of segments separated by `:` made of letters, digits, `_`
-   and `-`. The connection strings of the "SqlServer" aspect (U14) accept a handle too
+   and `-`. The connection strings of the "SqlServer" real object (U14) accept a handle too
    (`"DefaultDatabaseConnectionString": { "$SECRET": "Db" }`, and the `ConnectionString` of its `"Databases"`).
 2. Give the values, by name, as the configuration keys `Secrets:<Name>` of the host:
    - in development, in the `#Dev/Secrets.json` file at the root of the solution (`#Dev` is ignored by git), whose root is
@@ -1244,11 +1245,10 @@ with `Password=`); secrets in the user-secrets of a host (`UserSecretsId` in its
    `[ConfigurationSecret( path )]` on a configurable type (built like a `[ConfigurationLock]` path: a kind of party, then
    the path in the section of the type, with the `*` and `[*]` patterns), or `AppConfiguration.AddSecretKey( path )`
    from a contributor that reads its keys by hand. In the stack: the client secrets of the "Oidc" scheme family
-   (`[ConfigurationSecret( "Party:*:ClientSecret" )]` on `AuthCenterOidcOption`, U21) and the default connection
-   string of the "SqlServer" aspect.
-4. An aspect that needs the value at build time (the setup of a development database) resolves it with
-   `AppBuilderContext.TryResolveSecret( monitor, name, out value )` (from `#Dev/Secrets.json`) and projects the handle:
-   `AppConfiguration.ProjectValue( "<path>:$SECRET", name, "<origin>:$SECRET" )`.
+   (`[ConfigurationSecret( "Party:*:ClientSecret" )]` on `AuthCenterOidcOption`, U21) and the connection strings of the
+   "SqlServer" real object (`[ConfigurationSecret]` on the properties of its model).
+4. An engine that needs the value at build time (the setup of a development database) reads the whole model of its
+   configurable real object with `GenContext.TryReadBuildConfiguration` (U46): the reading resolves its secrets.
 
 **Behavior:**
 - The handle is projected as is in the host's `appsettings.json`.
@@ -1262,7 +1262,7 @@ with `Password=`); secrets in the user-secrets of a host (`UserSecretsId` in its
   `"$LOCK"` in its overlay (`"$LOCK": null`): from CK-Sample-AspNetAuth's `Deployment/#Production/ckonf.json`:
 
   ```jsonc
-  "Aspects": { "SqlServer": { "DefaultDatabaseConnectionString": { "$SECRET": "Auth3:Database" }, "$LOCK": null } },
+  "RealObjects": { "SqlServer": { "DefaultDatabaseConnectionString": { "$SECRET": "Auth3:Database" }, "$LOCK": null } },
   ```
 - The host (CK.AppHost) resolves every handle after the burnt values and the instance of a fleet, through a last
   configuration source: the code reads the value at the path of the handle. A missing secret fails the start, with all
@@ -1400,7 +1400,7 @@ a copy of the `ckonf.json`).
    {
      "AppContexts": {
        "Auth3": {
-         "Aspects": { "SqlServer": { "DefaultDatabaseConnectionString": { "$SECRET": "Auth3:Database" } } },
+         "RealObjects": { "SqlServer": { "DefaultDatabaseConnectionString": { "$SECRET": "Auth3:Database" } } },
          "App": { "Defaults": { "Transport": { "ListeningAddress": { "tcp": "0.0.0.0:37300" } } }, "Demo": null }
        },
        "Front": { "App": { "Local": { "HttpEndpoint": { "Urls": "http://*:5300" } } } }
@@ -1501,7 +1501,7 @@ version as its argument), and the assets of each deployment are part of the rele
    CKli upgrades the `#:package` version (CKli 0.55) and runs the script with the local feed.
 2. **Write `Deployment/.gitignore`** with `Assets/` (CKli creates it otherwise: a build impact).
 3. **Choose the deployed AppContexts** when not all of them can be deployed: an AppContext whose engine sets up a
-   database at build time (the SqlServer aspect) fails in the build of a deployment. From CK-Sample-AspNetAuth's
+   database at build time (the "SqlServer" real object) fails in the build of a deployment. From CK-Sample-AspNetAuth's
    `Deployment/#Production/ckonf.json`:
 
    ```jsonc
@@ -1569,8 +1569,8 @@ version as its argument), and the assets of each deployment are part of the rele
 - A secret handle of a fleet App may use its placeholders (`{ "$SECRET": "Worker:{Name}:Key" }`: a secret per
   instance, resolved with the instance at start): the build checks the name of each instance, the manifest lists the
   names of each instance (`"Secrets"` of each configured one). A secret that the build itself needs has no placeholder.
-- The build of a deployment never reads a secret (`AppBuilderContext.Deployment`: `TryResolveSecret` fails), never
-  writes in `#Dev`, never sets up a database.
+- The build of a deployment never reads a secret that is not burnt (`GenContext.IsDeploymentBuild`, U46), never writes
+  in `#Dev`, never sets up a database.
 - A published host carries its real `InformationalVersion` (`{version}/{commit}/{date}`, as CKli builds).
 - The `Address` of a remote may be a host name (`tcp:auth3.sample.example.com:37300`, `mtls:` too): it is resolved when
   connecting, at each connection. A `ListeningAddress` stays an IP address (a host name is an error).
@@ -1729,17 +1729,17 @@ the account. A host that calls `PersistKeysTo...` or `ProtectKeysWith...` keeps 
 
 ## U29. A section can be a configuration model
 
-A configurable type (an AppContext aspect, a singleton of an App (U40), a feature driver, a client feature, an option of a feature driver
+A configurable type (a configurable real object (U44), a singleton of an App (U40), a feature driver, a client feature, an option of a feature driver
 or of a client feature) can receive its configuration as a **model**: a class whose properties are the keys of its section, read and validated for it, and
 described as a JSON Schema for the tools (the configurator shows it). A type that reads its `IConfiguration` keeps
 working: nothing has to change.
 
-**Detect:** an aspect or an option whose constructor reads the keys of its section by hand (`configuration["Key"]`,
+**Detect:** an option whose constructor reads the keys of its section by hand (`configuration["Key"]`,
 `configuration.GetSection( ... )`, a `Read( IConfiguration )` helper that throws on an invalid value); a feature driver
 that reads its section in its setup (`LocalConfiguration.Configuration.TryGetSection( "XXX" )`); a client feature driver
 whose `Create` reads its section; an `"AuthCenter": { "Oidc": { "<Scheme>": { ... } } }` (the schemes are now in
 `"Schemes"`); a `"MailSender": { "MailKit": { "<Sender>": { ... } } }` (the senders are now in `"Senders"`), a MailKit
-`"UseSsl"`; a `MailSenderOption.ReadNamedSenders` or `MailKitOption.Read` call; a `new SqlServerAspect( IConfiguration )`.
+`"UseSsl"`; a `MailSenderOption.ReadNamedSenders` or `MailKitOption.Read` call.
 
 **Do:**
 1. **Reference CK.ConfigurationModel** (CK-ConfigurationModel, the `explo/uc` line) in the project that declares the
@@ -1781,16 +1781,17 @@ whose `Create` reads its section; an `"AuthCenter": { "Oidc": { "<Scheme>": { ..
    `IReadOnlyDictionary<string, TimeSpan>`), an opaque `IConfiguration`. A model is a class: a section whose keys are
    names (the schemes of an option) is a dictionary property of it (`"Oidc": { "Schemes": { ... } }`), never the section
    itself.
-   A secret read before the handles are resolved (an AppContext aspect: the build reads the configuration files) is a
-   `[ConfigurationSecret]` property of type `ConfigurationSecretValue` (CK.AppBuilder.Abstractions): a value, or the name
-   of the secret of its handle (`IsHandle`, `SecretName`), that the aspect resolves (`AppBuilderContext.TryResolveSecret`)
-   or projects as a handle. At run time the handles are resolved: a secret is a `string`.
-   An unsupported property type is an error of the engine run (a modeled option) or of the App build (a modeled aspect).
+   A secret read before the handles are resolved (a configurable real object: the build reads the configuration files)
+   is a `[ConfigurationSecret]` property of type `ConfigurationSecretValue` (CK.Abstractions): a value, or the name of
+   the secret of its handle (`IsHandle`, `SecretName`); the build-time reading resolves it (U46). At run time the
+   handles are resolved: a secret is a `string` (its `Value`).
+   An unsupported property type is an error of the engine run (a modeled option) or of the App build (a configurable
+   real object).
    The level of a property (`[Compile]`, `[Init]` by default, `[Run]`: U18), `[ConfigurationSecret]` and
    `[ConfigurationPerDeployment]` (CK.AppBuilder.Abstractions) also decorate the properties of a model (without a path).
-3. **Receive it: a configurable type has one configuration, designated by its constructor.** The aspect or the option
+3. **Receive it: a configurable type has one configuration, designated by its constructor.** The option
    takes a parameter of the model type in its public constructor, instead of the `IConfiguration`: nothing else names
-   the model. The option (or the aspect) always receives a model: without a section, it has its defaults. From
+   the model. The option always receives a model: without a section, it has its defaults. From
    CK.AppIdentity.AuthCenter.Passkey:
 
    ```csharp
@@ -1800,7 +1801,8 @@ whose `Create` reads its section; an `"AuthCenter": { "Oidc": { "<Scheme>": { ..
        public AuthCenterPasskeyOption( AuthCenterPasskeyOptionConfiguration configuration, IServiceProvider services )
    ```
 
-   A type that is a model is its own model (a `[ConfigurationSection]` singleton: `GlobalizationConfiguration`, U40).
+   A type that is a model is its own model (a `[ConfigurationSection]` singleton: `GlobalizationConfiguration`, U40; a
+   configurable real object: `SqlServerConfiguration`, U44).
    The constructor has at most one parameter whose type is a model, and the type then has one
    public constructor; a real object is configurable only as its own model (U42)
    (`ConfigurationOwner.TryGet` of CK.ConfigurationModel says what a type has, for the engines and the tools).
@@ -1847,12 +1849,12 @@ whose `Create` reads its section; an `"AuthCenter": { "Oidc": { "<Scheme>": { ..
 - **The `[Compile]` values of a model are burnt** (U18): the build reads them, the run time model gets them from the
   generated code; the host's `appsettings.json` doesn't have them.
 - **Key by key:** each key is taken from the nearest level that has it: the option's section in the party, then in each
-  `"Defaults"` above it (a nested model key by key, a dictionary entry by entry, a list as a whole). An aspect has only
-  its own section. A list of values also accepts a comma separated string (`"ActiveCultures": "fr, en"`).
+  `"Defaults"` above it (a nested model key by key, a dictionary entry by entry, a list as a whole). A configurable real
+  object has only its own section. A list of values also accepts a comma separated string (`"ActiveCultures": "fr, en"`).
 - **Every error is reported, then the creation fails:** an unknown key at any level (the names of the owner's options are
-  not unknown keys of an aspect), a missing required key, a value that can't be converted (the invariant culture:
-  `"00:05:00"` for a `TimeSpan`), then `Validate`. A modeled option that fails fails the setup of the party, a modeled
-  aspect fails the build.
+  not unknown keys of a feature), a missing required key, a value that can't be converted (the invariant culture:
+  `"00:05:00"` for a `TimeSpan`), then `Validate`. A modeled option that fails fails the setup of the party, a
+  configurable real object fails the build.
 - **The description of a model** is read by reflection at build time (the App builder, the engines, the configurator); at
   run time, the options engine generates it with the creation of the model (no reflection: an `[UnsafeAccessor]` calls
   its constructor and its `init` setters, so its initializers are its defaults). A type that is not a model (not a
@@ -1877,9 +1879,8 @@ whose `Create` reads its section; an `"AuthCenter": { "Oidc": { "<Scheme>": { ..
   `"Auto"` by default. A `"MailKit"` option needs at least one sender. A sender kind (a `MailSenderOption`) has its own
   model; `MailSenderOption.ReadNamedSenders` and `MailKitOption.Read` are gone, `MailKitSenderOptions.SocketOptions` is
   not nullable.
-- The "SqlServer" AppContext aspect (`SqlServerConfiguration`, keys unchanged): its connection strings are
-  `ConfigurationSecretValue`; `SqlServerAspect( SqlServerConfiguration, IConfiguration? )` (the section is the origin of
-  the projected connection string), its configuration is `SqlServerAspect.Configuration`.
+- The "SqlServer" real object (`SqlServerConfiguration`, keys unchanged, U44): its connection strings are
+  `ConfigurationSecretValue`.
 - **Every model is validated** (its `Validate`), a nested one, an item of a list and an entry of a dictionary too, once
   its keys are read without error. A JSON `null` is not a value (`must be a value, not a section`): a key without
   default is absent.
@@ -1889,8 +1890,8 @@ the configurator shows the JSON Schema of the model in the detail of the type.
 
 ## U30. A Builder manages an AppContext
 
-An **AppContext** is what one engine run builds: its Apps (each one a process, a party) and the AppContext aspects that
-apply to all of them (the "SqlServer" aspect: one database setup). **Its Builder** (the `{Name}.Builder` project, run by
+An **AppContext** is what one engine run builds: its Apps (each one a process, a party) and the configurable real
+objects that they share (the "SqlServer" real object: one database setup, U44). **Its Builder** (the `{Name}.Builder` project, run by
 `CKomposableAppBuilder`) manages it. The central configuration (U16) keys the configuration by the AppContext, no longer
 by the path of a Builder.
 
@@ -1915,7 +1916,7 @@ it (`Auth3.Front.Host` and `Auth3.Front.Builder`).
 4. **The deployments** list the names: `"Deployment": { "AppContexts": [ "Front", "Admin" ] }`; their `"Apps"` are keyed
    by App name (`"$Worker2"`); the `ckonf.deployment.json` of a generated Builder names its `"AppContext"`; the asset of
    an App is named after its projects (`Production-Auth3.Front`).
-5. **Rename the types** of the AppContext aspects and of the configuration:
+5. **Rename the types** of the configuration (the AppContext aspects of this table are gone since: U45):
 
    | Was | Is |
    |---|---|
@@ -2155,8 +2156,8 @@ content.
   all compile time keys is written `true`). In a host, a `[Compile]` value of its run time configuration that differs
   from the burnt one is ignored with a warning (U18).
 - **`architecture.md`** starts with `<!-- Generated from {Builder}/ckonf.json: do not edit. -->`, then: the projects
-  (the App, the Builder), the type set of the App, its configurable types by package, the aspects (their package,
-  their options, their model), the party (its full name, its remotes, its tenant domains, its configured features:
+  (the App, the Builder), the type set of the App, its configurable types by package, the configurable real objects
+  (their package, their type, their model), the party (its full name, its remotes, its tenant domains, its configured features:
   their package, their options, the `[Compile]` values of their model), each client (its type set, its features). It is written
   only when it changes. A secret shows its `$SECRET` name only (a written secret value or a nested model holding a secret
   is never written).
@@ -2437,7 +2438,7 @@ same path in the host's `appsettings.json` (`"Singletons:Name"`, U43). A singlet
 applies in every App whose type set holds it, with its defaults without a section. The App aspects are removed:
 `[AppAspect]`, `[AppAspectOption]`, `IAppAspect`, `IAppAspectOption<TAspect>` (CK.AppBuilder.Abstractions),
 `IAppAspectApply` and `AppConfiguration.Aspects` (CK.Engine.Configuration, CK-ResourceSpace), the `"Aspects"` of an App.
-The AppContext aspects (`[AppContextAspect]`, `IAppContextAspectApply`, the root `"Aspects"`: "SqlServer") stay.
+The AppContext aspects are gone too (U45): the database is the "SqlServer" configurable real object (U44).
 
 Globalization, the only App aspect, is the **"Globalization" singleton**: `GlobalizationConfiguration`, in the new
 package **CK.Globalization.Abstractions** (CK-Globalization-Engine, its version line starts at 4.0.0), with
@@ -2544,7 +2545,7 @@ IConfiguration? appContextConfiguration )`) and a handler reads the Compile view
    Compile view of the model (only its `[Compile]` values) from `"Singletons:Name"`: false is an error (logged), true with
    a null model when the App doesn't contain the type. The App builder burns the `[Compile]` values of the model of a
    singleton (they are never projected in `appsettings.json`). An option of an App aspect has no equivalent: an option
-   is an AppContext aspect's, a party feature's or a client feature's.
+   is a party feature's or a client feature's.
 
 **Behavior:**
 - Globalization applies in every App whose type set holds `GlobalizationConfiguration` (an App that references a package
@@ -2867,11 +2868,336 @@ CK-ResourceSpace) is removed: `ConfigurationRunProperty.Path` is the only path.
 hosts' `appsettings.json` have the `"Singletons"` of their App. CK-ResourceSpace, CK-AppBuilder, CK-Cris,
 CK-Configurator and CK-Sample-AspNetAuth are migrated this way.
 
+## U44. The configurable real objects: `[ConfigurableRealObject]`, the `"RealObjects"` of an AppContext
+
+A real object that models what the Apps of an AppContext share (a database server) is a **configurable real object**:
+a real object that is its own configuration model (`IRealObject` and `IConfigurationModel`, U42) and names its section
+with `[ConfigurableRealObject( "Name" )]` (`ConfigurableRealObjectAttribute`, CK.Abstractions, CK-Abstractions, namespace
+`CK.Core`). It is configured by the AppContext: its section is the key `"Name"` of the `"RealObjects"` at the root of the
+AppContext in `ckonf.json` (next to `"App"` or `"Apps"`; the entry of the AppContext in a central configuration), and the
+same path, `"RealObjects:Name"`, in the `appsettings.json` of each host whose App contains it. At run time, the real
+object gets its values from the host's configuration before any real object configures its services (its **start
+values**). `IConfigurationSectionAttribute` (CK.Abstractions) names a section that has no activation:
+`[ConfigurationSection]` (a singleton of an App, U40) and `[ConfigurableRealObject]` implement it.
+
+**Detect:** a real object that reads its settings from the host's configuration by hand (a `ConfigureServices` that
+takes an `IConfiguration` and reads a section); an AppContext aspect of your own (U45).
+
+**Do:**
+1. **Declare it** on a public class, a real object that is a configuration model: its keys are its settable properties
+   (inherited ones included), their defaults their initializers. From CK-Database's CK.SqlServer.Setup.Model:
+
+   ```csharp
+   [ConfigurableRealObject( "SqlServer" )]
+   [SqlServerEngine]
+   public class SqlServerConfiguration : IRealObject, IConfigurationModel
+   {
+       [ConfigurationSecret]
+       public ConfigurationSecretValue? DefaultDatabaseConnectionString { get; init; }
+
+       public IReadOnlyDictionary<string, SqlServerDatabaseConfiguration> Databases { get; init; } = new Dictionary<string, SqlServerDatabaseConfiguration>();
+
+       public bool GlobalResolution { get; init; }
+
+       public bool IgnoreMissingDependencyIsError { get; init; }
+
+       public virtual void Validate( IConfigurationValidationContext context )
+       {
+   ```
+
+   A specialization keeps the name of its base (the attribute is inherited): it doesn't declare it again, it adds its
+   keys and overrides `Validate` (U42).
+2. **Configure it** in the `"RealObjects"` of the AppContext (from CK-Sample-AspNetAuth's central `ckonf.json`):
+
+   ```jsonc
+   "RealObjects": {
+     "SqlServer": {
+       "DefaultDatabaseConnectionString": "Server=.;Database=CKSampleAuth3;Integrated Security=True;TrustServerCertificate=true",
+       "$LOCK": { "DefaultDatabaseConnectionString": "Compile" },
+       // Each deployment has its database.
+       "$PER_DEPLOYMENT": [ "DefaultDatabaseConnectionString" ]
+     }
+   },
+   ```
+
+   `true` (or no key) gives its defaults. A `"$LOCK"` and a `"$PER_DEPLOYMENT"` in the section are relative to it.
+3. **A real object that needs its values takes it** in its `ConfigureServices`: the values are set when the services
+   are configured, before any `ConfigureServices` is called (a `StObjConstruct` sees the initializers: the host's
+   configuration doesn't exist yet). From CK.SqlServer.Setup.Model's `SqlDefaultDatabase`. Before:
+
+   ```csharp
+   void ConfigureServices( StObjContextRoot.ServiceRegister r, SqlDefaultDatabase defaultDatabase, IConfiguration? configuration = null )
+   {
+       var cs = configuration?["SqlServer:DefaultDatabaseConnectionString"];
+       if( cs != null )
+       {
+           defaultDatabase.ConnectionString = cs;
+       }
+   }
+   ```
+
+   After:
+
+   ```csharp
+   void ConfigureServices( StObjContextRoot.ServiceRegister r, SqlServerConfiguration configuration )
+   {
+       if( configuration.DefaultDatabaseConnectionString?.Value is string cs )
+       {
+           ConnectionString = cs;
+       }
+   }
+   ```
+
+4. **Its engine side**, if any, is an engine attribute on it (`[SqlServerEngine]` above) whose implementation reads its
+   model from the `GenContext`: `GenContext.TryReadConfiguration<TModel>( monitor, configurable, out model )`
+   (CK.Engine.Core, CK-Engine) gives the Compile view (only its `[Compile]` values: the source of the generated code),
+   `GenContext.TryReadBuildConfiguration` the whole model for an action at build time (U46). False is an error (logged);
+   true with a null model when no App contains it.
+
+**Behavior:**
+- **No activation:** it applies in every App whose type set holds it, with its defaults without a section;
+  `"Name": false` is an error. A key of `"RealObjects"` that no App holds is an error ("no App of the AppContext holds the
+  configurable real object '...' (a missing package reference?)"); `"RealObjects"` must be an object; `"RealObjects"` in
+  an App is an error (the AppContext configures them for all its Apps).
+- **The rules** (`ConfigurableRealObjects.TryCollect`, CK.Engine.Configuration: the App builder, the engine and the
+  configurator share them): the decorated class is an `IRealObject` and an `IConfigurationModel`; its name is a key (not
+  empty, without `:`) unique in the AppContext; a specialization that declares the attribute again is an error; the model
+  of the section is the most specialized type, the only leaf class derived from the decorated one (two leaves are an
+  error: the specializations of the Apps of an AppContext are on one chain); it must be concrete (an abstract one is an
+  error, for now).
+- **The build reads and validates the section** with the most specialized type of the whole AppContext (an invalid value,
+  an unknown key: the build fails). Each App receives the keys of its own most specialized type (an App without the real
+  object receives nothing): its `[Compile]` values are burnt, a `"$LOCK"` in the section restricts its values in each App
+  that receives it (a `"$LOCK"` on a real object that no App holds is an error), its `[ConfigurationSecret]` properties are
+  declared (a plain value is reported: U20). The other values are written at `"RealObjects:Name"` in the host's
+  `appsettings.json` (a section whose values are all burnt is written empty: `"SqlServer": {}` in Auth3's host); its `architecture.md` describes it ("The real objects": its package, its type, its keys).
+- **The start values are generated:** the generated code reads `"RealObjects:Name"` in the `IConfiguration` of the
+  startup services (the host's), sets the properties of the instance (a key that the configuration doesn't write keeps
+  its initializer) and validates the model, first in `RealObjectConfigureServices`: no reflection at run time. An invalid
+  value fails the configuration of the services (`AddStObjMap`). Without an `IConfiguration` in the startup services (a
+  test without host), the initializers stay.
+- `AppGenContext.TryReadConfiguration` refuses a configurable real object (it is read from the `GenContext`);
+  `GenContext.TryGetRealObjects( monitor, out realObjects )` gives the configurable real objects of the run.
+
+**Check:** the build succeeds; the hosts' `appsettings.json` have the `"RealObjects"` section (unless all its values are
+burnt) and their `architecture.md` "The real objects". CK-Database (`SqlServerConfiguration`) and CK-Sample-AspNetAuth
+(Auth3's database: `SampleTests`) are migrated this way.
+
+## U45. The AppContext aspects are gone: the database is the "SqlServer" real object
+
+The AppContext aspects are removed: what an AppContext configures is its configurable real objects (U44). Gone:
+`[AppContextAspect]`, `[AppContextAspectOption]`, `IAppContextAspect`, `IAppContextAspectOption<TAspect>`
+(CK.AppBuilder.Abstractions, CK-Abstractions); `IAppContextAspectApply`, `AppAspects`, `AppBuilderContext.Aspects`,
+`AppBuilderContext.TryResolveSecret`, `AppConfiguration.ProjectValue( path, value, origin )` and
+`AppConfiguration.ProjectedValueOrigins` (CK.Engine.Configuration, CK-ResourceSpace: `ProjectValue( path, value )`
+stays); `AppContextAspects` (CK.AppBuilder, CK-AppBuilder); `SqlServerAspect` (CK.SqlServer.Setup.Model, CK-Database).
+`"Aspects"` at the root of a `ckonf.json` (or of an AppContext of the central one) is an unknown key: an error. The
+configurator has no AppContext aspect kind any more.
+
+The database is the **"SqlServer" configurable real object**: `SqlServerConfiguration` (same keys) is a real object
+with `[ConfigurableRealObject( "SqlServer" )]`, configured in the `"RealObjects"` of the AppContext, at
+`"RealObjects:SqlServer"` in the hosts (it was the root section `"SqlServer"`); `SqlDefaultDatabase` takes its run time
+connection string from it (U44).
+
+**Detect:**
+- `"Aspects"` at the root of a Builder's `ckonf.json`, of an AppContext of a central `ckonf.json` or of a deployment
+  overlay (`Deployment/#X/ckonf.json`);
+- a reader of `"SqlServer:DefaultDatabaseConnectionString"` in the host's configuration (a test, a configuration source,
+  an environment variable `SqlServer__DefaultDatabaseConnectionString`);
+- the removed names above.
+
+**Do:**
+1. Rename `"Aspects"` to `"RealObjects"` (from CK-Ng-Admin's sample). Before:
+
+   ```jsonc
+   "Aspects": {
+     "SqlServer": { "DefaultDatabaseConnectionString": "Server=.;Database=AdminSampleDB_LOCAL;Integrated Security=True;TrustServerCertificate=true" }
+   },
+   ```
+
+   After:
+
+   ```jsonc
+   "RealObjects": {
+     "SqlServer": { "DefaultDatabaseConnectionString": "Server=.;Database=AdminSampleDB_LOCAL;Integrated Security=True;TrustServerCertificate=true" }
+   },
+   ```
+
+   The same in a deployment overlay (from CK-Sample-AspNetAuth's `Deployment/#Production/ckonf.json`). Before:
+
+   ```jsonc
+   "Aspects": { "SqlServer": { "DefaultDatabaseConnectionString": { "$SECRET": "Auth3:Database" }, "$LOCK": null } },
+   ```
+
+   After:
+
+   ```jsonc
+   "RealObjects": { "SqlServer": { "DefaultDatabaseConnectionString": { "$SECRET": "Auth3:Database" }, "$LOCK": null } },
+   ```
+
+   The content of the section, its `"$LOCK"` and its `"$PER_DEPLOYMENT"` don't change.
+2. A reader of the host's connection string reads `"RealObjects:SqlServer:DefaultDatabaseConnectionString"` (from
+   CK-Sample-AspNetAuth's `SampleTests`). Before:
+
+   ```csharp
+   var connectionString = "SqlServer:DefaultDatabaseConnectionString";
+   ```
+
+   After:
+
+   ```csharp
+   var connectionString = "RealObjects:SqlServer:DefaultDatabaseConnectionString";
+   ```
+
+   An environment variable is `RealObjects__SqlServer__DefaultDatabaseConnectionString`. Code of the App takes
+   `SqlDefaultDatabase` (or `SqlServerConfiguration`) rather than reading the configuration.
+3. Run the builders and commit the hosts' `appsettings.json` and `architecture.md` (`ckli build --build-impacts commit`),
+   from CK-Ng-Admin's sample host. Before:
+
+   ```json
+   "SqlServer": {
+     "DefaultDatabaseConnectionString": "Server=.;Database=AdminSampleDB_LOCAL;Integrated Security=True;TrustServerCertificate=true"
+   }
+   ```
+
+   After:
+
+   ```json
+   "RealObjects": {
+     "SqlServer": {
+       "DefaultDatabaseConnectionString": "Server=.;Database=AdminSampleDB_LOCAL;Integrated Security=True;TrustServerCertificate=true"
+     }
+   }
+   ```
+
+   In `architecture.md`, "The aspects" (``### AppContext aspect `SqlServer` ``) becomes "The real objects"
+   (``### Real object `SqlServer` ``, with its type).
+4. An AppContext aspect of your own becomes a configurable real object (U44), its `Apply` the action of an engine
+   attribute on it (U46): a value that it projected (`ProjectValue( path, value, origin )`) is the section of the real
+   object, written as is at `"RealObjects:Name"` (a `"$LOCK"` in it burns it); a secret that it resolved
+   (`TryResolveSecret`) is resolved by `GenContext.TryReadBuildConfiguration`. From CK-Database. Before
+   (`SqlServerAspect`):
+
+   ```csharp
+   [AppContextAspect( "SqlServer", TypeActivation.ByDefault )]
+   public sealed class SqlServerAspect : IAppContextAspectApply
+   {
+       public SqlServerAspect( SqlServerConfiguration configuration, IConfiguration? section )
+       ...
+       public bool Apply( IActivityMonitor monitor, AppBuilderContext context, IReadOnlyList<AppConfiguration> apps )
+       {
+           ...
+           context.EngineConfiguration.EnsureAspect<SetupableAspectConfiguration>();
+           var sql = context.EngineConfiguration.EnsureAspect<SqlSetupAspectConfiguration>();
+   ```
+
+   After: `SqlServerConfiguration` is the real object (U44) and its engine attribute (`[SqlServerEngine]`,
+   CK.SqlServer.Setup.Model) binds it to `SqlServerEngineAttributeImpl` (CK.SqlServer.Setup.Engine), see U46.
+
+**Behavior:**
+- "SqlServer" applies in every App that references CK.SqlServer.Setup.Model, as before; `"SqlServer": false` (which
+  disabled the aspect) is an error. Without `DefaultDatabaseConnectionString` the build fails ("The "SqlServer" real
+  object has no "DefaultDatabaseConnectionString" (in the "RealObjects" of the AppContext): the database can't be set
+  up."); the build of a deployment can't set up the database (an error, as before).
+- The section is checked with the model of the real object: an unknown key, an invalid value fail the build.
+- `SqlDefaultDatabase` no longer reads `IConfiguration`: its connection string is the `DefaultDatabaseConnectionString`
+  of the start values of `SqlServerConfiguration` (a burnt one included); without it (a test without host) it keeps
+  the connection string of the setup.
+
+**Check:** no `"Aspects"` key at the root of a `ckonf.json` (nor of an AppContext, nor of a deployment), none of the
+removed names; no root `"SqlServer"` in a host's `appsettings.json`. CK-Database, CK-AppBuilder, CK-Configurator, the
+samples of CK-Ng-Admin, CK-Ng-User-UserProfile and CK-Ng-Zorro-Contrib, CK-Sample-AspNetAuth and CK-Sample-MultiBinPath
+are migrated this way.
+
+## U46. `GenContext.TryReadBuildConfiguration`: the whole model of a real object at build time
+
+An engine that acts on the external world at build time (the setup of a database) reads the **whole model** of its
+configurable real object (U44), with the values of the build: `GenContext.TryReadBuildConfiguration<TModel>( monitor,
+configurable, out model )` (CK.Engine.Core, CK-Engine). It is never a source of generated code (that is
+`TryReadConfiguration`, the Compile view). The model is validated and its secrets are resolved by the reading:
+- a burnt value (a `[Compile]` secret, or a value locked to `Compile` by a `"$LOCK"`) is the one that the builder burnt
+  (already resolved: `#Dev/Secrets.json`, or the `CK_SECRETS_DIRECTORY` of the build of a deployment, U20);
+- a secret that is not burnt comes from the development secrets in a development build; in the build of a deployment it
+  is an error (its value belongs to the deployed host). A missing optional secret (`"$SECRET?"`) leaves its value
+  absent; a name with the placeholders of a fleet is an error.
+
+`GenContext.IsDeploymentBuild` says whether the run is the build of a deployment. The engine run receives them:
+`CKEngine.RunAsync( this EngineConfiguration configuration, IActivityMonitor monitor, AssemblyCache.Result? assemblies =
+null, IConfiguration? appContextConfiguration = null, IReadOnlyDictionary<string, string>? developmentSecrets = null, bool
+isDeploymentBuild = false )` (CK.Engine, CK-StObj), and the `GenContext` constructor (same new parameters). The App
+builder gives them (`#Dev/Secrets.json`, its deployment). It is new: nothing to migrate, but it replaces
+`AppBuilderContext.TryResolveSecret` (U45).
+
+**Detect:** an AppContext aspect that needed a secret at build time (`TryResolveSecret`); a test of an engine that
+configures a real object with a secret.
+
+**Do:**
+1. The engine attribute of the real object reads the whole model in an action of the `GenContext` (from CK-Database's
+   `SqlServerEngineAttributeImpl`):
+
+   ```csharp
+   [ReaDI]
+   public void ConfigureSetup( IActivityMonitor monitor, GenContext gen, LegacyEngineConfiguration legacy )
+   {
+       // The setup of the database is done by the build (the legacy SQL layer can't generate the scripts): the build of a
+       // deployment can't do it (its database is not the one of the build machine, and a build never changes it).
+       if( gen.IsDeploymentBuild )
+       {
+           monitor.Error( "The database can't be set up by the build of a deployment: the \"SqlServer\" real object sets up the database at build time (the SQL layer can't generate the scripts yet). Leave this AppContext out of the deployment (\"Deployment\": { \"AppContexts\": [...] })." );
+           return;
+       }
+       if( !gen.TryReadBuildConfiguration<SqlServerConfiguration>( monitor, DecoratedItem, out var configuration ) ) return;
+       configuration ??= new SqlServerConfiguration();
+       var engine = legacy.Configuration;
+       engine.EnsureAspect<SetupableAspectConfiguration>();
+       var sql = engine.EnsureAspect<SqlSetupAspectConfiguration>();
+       if( configuration.DefaultDatabaseConnectionString?.Value is string defaultConnectionString )
+       {
+           sql.DefaultDatabaseConnectionString = defaultConnectionString;
+       }
+   ```
+
+   Its engine attribute (CK.SqlServer.Setup.Model) names the implementation:
+
+   ```csharp
+   public sealed class SqlServerEngineAttribute : EngineAttribute
+   {
+       public SqlServerEngineAttribute()
+           : base( "CK.Setup.SqlServerEngineAttributeImpl, CK.SqlServer.Setup.Engine" )
+       {
+       }
+   }
+   ```
+
+   The action takes the `LegacyEngineConfiguration` to add a legacy aspect before the legacy engine creates them (U41).
+2. A test gives the configuration of the AppContext and the development secrets to the run (from CK-Database's
+   `SqlServerConfigurationTests`):
+
+   ```csharp
+   var secrets = new Dictionary<string, string> { { "Test:Db", TestHelper.GetConnectionString() } };
+   var r = await configuration.RunAsync( TestHelper.Monitor,
+                                         appContextConfiguration: Ckonf( """{ "SqlServer": { "DefaultDatabaseConnectionString": { "$SECRET": "Test:Db" }, "IgnoreMissingDependencyIsError": true } }""" ),
+                                         developmentSecrets: secrets );
+   ```
+
+   (`Ckonf` wraps its argument: `{ "RealObjects": ..., "App": {} }`.) `isDeploymentBuild: true` runs it as the build of a
+   deployment.
+
+**Behavior:**
+- A secret that the reading can't resolve fails the reading (false, the error logged): "... is the secret '...' that the
+  build needs: its value is missing from "#Dev/Secrets.json" ...", or "... the build of a deployment never reads a secret
+  (its value is given to the deployed host) unless it is burnt (a "$LOCK" to Compile).".
+- The values of the model are the ones of the whole AppContext (the most specialized type of its Apps, U44), not the
+  Compile view.
+
+**Check:** the build of the development sets up the database with the secrets of `#Dev/Secrets.json`; a test of the
+engine passes its secrets. CK-Database (`SqlServerEngineAttributeImpl`) uses it.
+
 ## The final checklist
 
 1. Every builder has a `ckonf.json` (its `"App"` or `"Apps"` with the keys of their party directly in them, the client
    applications declared with their features `"TypeScript"` (with its TypeScript keys), `"NgApp"` (with its request path
-   and its dev server port) and `"Hosting"`, the `"Aspects"`), its `CKSetup.xml` has no `<BinPaths>` (or is gone), and
+   and its dev server port) and `"Hosting"`, the `"RealObjects"`), its `CKSetup.xml` has no `<BinPaths>` (or is gone), and
    the hosts' `appsettings.json` start with the "Generated" line, committed (U1).
 2. Every `Local:HttpEndpoint` has its `Urls` (or `Kestrel`) directly, `AddHttpEndpoint` is replaced by
    `ConfigureHttpEndpoint` and `Endpoints` by `Endpoint` (U2).
@@ -2891,7 +3217,7 @@ CK-Configurator and CK-Sample-AspNetAuth are migrated this way.
 11. No `"EmailSender"`, `"MailSenderRemote"` nor `"Smtp"` key, no relay `"MailSender": true` (it is `"MailRelay"`), no reference to CK.AppIdentity.MailSender.* or CK.IO.MailSender: the senders are named in `"MailSender"` (U11).
 12. No `FluidAspectConfiguration` is left (U12).
 13. No `PFeature` is left: `[IsModel]`, `[IsModelDefiner]`, `[RemoveModel]` (U13).
-14. The database is `"Aspects": { "SqlServer" }` in `ckonf.json`: no Setupable/SqlSetup aspect in a builder (U14).
+14. The database is `"RealObjects": { "SqlServer" }` in `ckonf.json`: no Setupable/SqlSetup aspect in a builder (U14).
 15. Globalization is configured in the `"Singletons"` of an App of `ckonf.json` (U40), no `CK.Globalization.Engine` type in a `CKSetup.xml` (U15).
 16. A repository with a central `ckonf.json` lists every AppContext in its `"AppContexts"` (each Builder is `{RootPath}/{Name}.Builder`, U30), and the Builders' `ckonf.json` start with the "Generated from" line (U16).
 17. A fleet's party name uses `{Name}` or `{Index}`, its hosts are started with `--Instance`; an Opened fleet
@@ -2900,7 +3226,7 @@ CK-Configurator and CK-Sample-AspNetAuth are migrated this way.
     starts the same party twice at once; a repository whose tests use `CreateRunningAspNetServerAsync`
     (CK.Testing.Engine.HttpEndpoint) ignores `/Tests/*/TestStore/` (U17).
 18. No Opened remote template has an `"AutoTrustKey"` other than `"Never"`; a contributor that reads a section of the hosts at
-    start declares it (`DeclareInitSection`), an aspect that projects a value gives its origin (U18).
+    start declares it (`DeclareInitSection`) (U18).
 19. A value that the application changes while it runs is a run property (`[ConfigurationSection]`, `[Run]`);
     its App references CK.Cris.DynamicConfiguration (and CK.AppIdentity.DynamicConfiguration), its builder the engine (U19).
 20. No secret value is left in a configuration file: a handle `{ "$SECRET": "<Name>" }`, its value in `#Dev/Secrets.json`
@@ -2942,3 +3268,9 @@ CK-Configurator and CK-Sample-AspNetAuth are migrated this way.
     being a model (U42).
 39. No reader of a singleton's section without `Singletons:` (`GetSection( "Singletons:Name" )`), no run property path without
     `Singletons:`, no `ConfigurationRunProperty.ConfigurationPath` is left; the hosts' `appsettings.json` are regenerated (U43).
+40. The configurable real objects are configured in the `"RealObjects"` of their AppContext, never in an App; a real
+    object that needs their values takes them in its `ConfigureServices` (U44).
+41. No `"Aspects"` key at the root of a `ckonf.json`, of an AppContext or of a deployment, no AppContext aspect type,
+    no `SqlServerAspect`; no reader of `"SqlServer:DefaultDatabaseConnectionString"`: it is
+    `"RealObjects:SqlServer:DefaultDatabaseConnectionString"`; the hosts' `appsettings.json` are regenerated (U45).
+42. An engine that needs a secret at build time reads its real object with `GenContext.TryReadBuildConfiguration` (U46).
