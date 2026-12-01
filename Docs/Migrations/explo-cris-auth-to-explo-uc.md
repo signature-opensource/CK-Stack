@@ -15,10 +15,10 @@ the **Behavior** and a **Check**.
 | [U3](#u3-the-client-features) | The client features: a `PartyClient` is a bag of `ClientFeature` ("TypeScript", "NgApp", "Hosting"), `IPartyClientFactory` and `TypeScriptClient` are gone | Yes (the code that builds or reads clients, the running status) |
 | [U2](#u2-one-httpendpoint-per-local-party) | One HttpEndpoint per local party: `Local:HttpEndpoint` has its `Urls` (or `Kestrel`) directly, `ConfigureHttpEndpoint`, `HttpEndpointFeatureDriver.Endpoint` | Yes (the configuration of the parties, the application's configuration of the endpoint) |
 | [U4](#u4-the-features-are-declared-by-their-key-allowfeatures-and-disallowfeatures-are-gone) | The features are declared by their key (`true`, the section, `false`): `AllowFeatures` and `DisallowFeatures` are gone | Yes (configuration) |
-| [U5](#u5-the-feature-drivers-declare-their-feature-partyfeature) | The feature drivers declare their feature with `[PartyFeature( "Name", TypeActivation.X )]` (the base constructor takes the service only), the client features with `[PartyClientFeature]`, the abstractions their cardinality, the maps of the tests list the generated directories | Yes (the feature drivers, the client features, the tests) |
+| [U5](#u5-the-feature-drivers-declare-their-feature-partyfeature) | The feature drivers declare their feature with `[PartyFeature( "Name" )]` (opt-in) or `[PartyFeature( "Name", OptOut = true )]` (the base constructor takes the service only), the client features with `[PartyClientFeature]`, the abstractions their cardinality, the maps of the tests list the generated directories | Yes (the feature drivers, the client features, the tests) |
 | [U6](#u6-the-description-of-a-party-is-intrinsic) | The description of a party is intrinsic: `PartyDescriptionFeatureDriver` is gone | Yes (the tests) |
 | [U7](#u7-the-keys-of-a-party-are-a-closed-set) | The keys of a party are a closed set: the settings move into their feature's section (KeyManagement, Transport, `AuthCenterRemote:Party`, the CngKeyStore and PasswordLost options) | Yes (configuration) |
-| [U8](#u8-an-option-declares-its-data) | An option declares its name and its activation (`[PartyFeatureOption]`, `[PartyClientFeatureOption]`), reads its `IConfiguration` in its constructor, its owner holds it (`GetOption<T>`): `Initialize` and `InitializeOptions` are gone | Yes (the options, their owners) |
+| [U8](#u8-an-option-declares-its-data) | An option declares its name, opt-in or `OptOut = true` (`[PartyFeatureOption]`, `[PartyClientFeatureOption]`), reads its `IConfiguration` in its constructor, its owner holds it (`GetOption<T>`): `Initialize` and `InitializeOptions` are gone | Yes (the options, their owners) |
 | [U9](#u9-the-renamed-packages-cktestingengine-cktypecache-cktypeset) | The renamed packages: the testing packages that run the engine are `CK.Testing.Engine.*`, CK.Engine.TypeCollector is CK.TypeCache (and CK.TypeSet), with their namespaces | Yes (the package references, two namespaces) |
 | [U10](#u10-no-tenant-domain-is-added-at-run-time) | No tenant domain is added at run time: `AddTenantDomainAsync`, `AddPartiesAsync` and `AddedDynamicParties` leave the public API, the tenants are configured | Yes (the code that adds tenants, the tests) |
 | [U11](#u11-the-mail-features-mailsender-and-mailrelay) | The mail features: "EmailSender" becomes "MailSender" (named senders per local party, the "MailKit" option), the relay "MailSender" becomes "MailRelay" (several relays, a sender each) | Yes (configuration, the sender kinds, the relay packages) |
@@ -57,6 +57,8 @@ the **Behavior** and a **Check**.
 | [U44](#u44-the-configurable-real-objects-configurablerealobject-the-realobjects-of-an-appcontext) | The configurable real objects: a real object that is its own configuration model declares `[ConfigurableRealObject( "Name" )]` (CK.Abstractions); it is configured in the `"RealObjects"` of its AppContext, at the same path in the hosts (`"RealObjects:Name"`), and gets its start values from the host's configuration before any `ConfigureServices`; `IConfigurationSectionAttribute`; `GenContext.TryReadConfiguration` reads it | No (new) |
 | [U45](#u45-the-appcontext-aspects-are-gone-the-database-is-the-sqlserver-real-object) | The AppContext aspects are gone (`[AppContextAspect]`, `[AppContextAspectOption]`, `IAppContextAspectApply`, `AppBuilderContext.Aspects`/`TryResolveSecret`, `ProjectValue( path, value, origin )`, the `"Aspects"` of an AppContext); the database is the "SqlServer" real object (`SqlServerConfiguration`; `SqlServerAspect` is gone): `"RealObjects": { "SqlServer" }`, `"RealObjects:SqlServer"` in the hosts | **Yes:** configuration (`"Aspects"`, the host path of the connection string), an AppContext aspect of its own |
 | [U46](#u46-gencontexttryreadbuildconfiguration-the-whole-model-of-a-real-object-at-build-time) | `GenContext.TryReadBuildConfiguration`: the whole model of a configurable real object for an action at build time, its secrets resolved (burnt, development, never in the build of a deployment); `GenContext.IsDeploymentBuild`; `CKEngine.RunAsync( ..., developmentSecrets, isDeploymentBuild )` | No (new) |
+| [U47](#u47-typeactivation-is-gone-a-configurable-type-is-opt-in-or-opt-out-with-optout--true) | `TypeActivation` is gone: a party feature and an option are opt-in, or opt-out with `OptOut = true` (`[PartyFeature]`, `[PartyFeatureOption]`, `[PartyClientFeatureOption]`), a client feature is always opt-in; `IConfigurableTypeAttribute.OptOut`, `PartyComponentInfo.OptOut`, `PartyComponentOptionInfo.OptOut`, `ApplicationIdentityFeatureDriver.OptOut`; the singletons and the configurable real objects have no activation (`ConfigurableTypePresence.CheckWithoutActivation`: `false` is an error) | **Yes:** the declarations, a reader of `Activation`; behavior (no component is always there) |
+| [U48](#u48-the-options-of-the-authcenter-are-opt-in) | The options of the AuthCenter are opt-in: "Password", "Passkey", "Oidc", "Weak", "PasswordLost" and "UserInvitation" are enabled only when its configuration lists them; `AuthCenterApplicationTestingExtensions.DefaultIdentity` declares "Password" and "Weak" | **Yes:** configuration (an AuthCenter that doesn't list them has no login) |
 
 ## U1. The builder's configuration: `ckonf.json` (the hosts' `appsettings.json` are projections)
 
@@ -270,8 +272,8 @@ section of a `DevRunningStatus.json`.
 **Do:**
 
 1. **A kind of client becomes a client feature:** a class that specializes `ClientFeature` (CK.AppIdentity.PartyClient)
-   and declares its name (the key of its section in the client) and its activation with
-   `[PartyClientFeature( "XXX", TypeActivation.Optional )]` (see U5), and its driver, a
+   and declares its name (the key of its section in the client) with `[PartyClientFeature( "XXX" )]` (see U5: a client
+   feature is always opt-in), and its driver, a
    `ClientFeatureDriver<XXXClientFeature>` that creates it (`Create( monitor, client, configuration )`, the
    `configuration` being the section of the feature) instead of an `IPartyClientFactory`. Its requirements are
    `[Requires<T>]` on the class: a feature of the party (`[Requires<HttpEndpointFeatureDriver>]`, instead of
@@ -347,9 +349,9 @@ see U1) or a test configuration (`c["Local:AllowFeatures"]`, `c["Parties:0:Allow
 - On a remote, the key of the Local side of an asymmetric feature ("AuthCenter") is an error, unless it is `false`: a
   remote declares "AuthCenterRemote". A local party can declare "XXXRemote" (the Remote side, for the remotes added
   later).
-- The declarations follow the activation of the feature (U5): `false` on a `Required` feature (or client feature, or
-  option) is an error, the party doesn't start; a redundant `true` (on a feature allowed by default or required) or
-  `false` (on an optional one) is a warning. A `ByDefault` or `Required` client feature is there without its key.
+- The declarations follow whether the feature is opt-in or opt-out (U5, U47): `false` turns an opt-out feature (or
+  option) off; a redundant `true` (on an opt-out one) or `false` (on an opt-in one) is a warning. A client feature is
+  always opt-in: a client has it only when it declares it.
 - **The types drive:** a key that declares a feature, a client feature or an option of a feature's section (`true` or a
   section) must name a member of the type set of its party (of its local party for a remote) or of its client. A
   party or a client without `"Types"` has all the types of its App: only a restricted set (with `"Types"`) can make it
@@ -361,7 +363,7 @@ CK-Sample-AspNetAuth, CK-AspNet, CK-AppIdentity-Transport and CK-Mailer are migr
 
 ## U5. The feature drivers declare their feature: `[PartyFeature]`
 
-The name of a feature, its activation and the side of an asymmetric feature are declared by an attribute on each
+The name of a feature, whether it is opt-out and the side of an asymmetric feature are declared by an attribute on each
 concrete driver and read by the engine (in the generated `PartyComponentDirectory`, CK.AppIdentity): the constructor
 arguments of `ApplicationIdentityFeatureDriver` are gone. A feature driver, a client feature and an option are
 **configurable types** (`IConfigurableTypeAttribute`, CK.AppBuilder.Abstractions): the configuration names them (the
@@ -375,17 +377,18 @@ or that registers feature drivers by hand (`services.AddSingleton<XXXFeatureDriv
 
 **Do:**
 
-1. **Every concrete feature driver declares its feature:** `[PartyFeature( "Name", TypeActivation.X )]` (CK.AppBuilder.Abstractions,
-   namespace `CK.AppIdentity`; `TypeActivation` is in `CK.Core`; CK.AppIdentity brings the package). The attribute is not inherited: each concrete driver has its own,
+1. **Every concrete feature driver declares its feature:** `[PartyFeature( "Name" )]` or
+   `[PartyFeature( "Name", OptOut = true )]` (CK.AppBuilder.Abstractions, namespace `CK.AppIdentity`; CK.AppIdentity
+   brings the package). The attribute is not inherited: each concrete driver has its own,
    a driver without it is an engine error. The base constructor takes the service only: `base( s )`.
    - **The name** is the key of the feature in a party: keep the former name, the type name without its "FeatureDriver"
      suffix (`HttpEndpointFeatureDriver` is `"HttpEndpoint"`).
-   - **The activation** replaces `isAllowedByDefault`: `TypeActivation.Optional` (was `false` or nothing: a party has the
-     feature only when it declares it), `TypeActivation.ByDefault` (was `true`: a party has it unless it says `false`),
-     or `TypeActivation.Required` (a party always has it). From CK.AppIdentity.KeyManagement:
+   - **Opt-in or opt-out** replaces `isAllowedByDefault`: nothing, opt-in (was `false` or nothing: a party has the
+     feature only when it declares it), or `OptOut = true` (was `true`: a party has it unless it says `false`). From
+     CK.AppIdentity.KeyManagement:
 
      ```csharp
-     [PartyFeature( "KeyManagement", TypeActivation.ByDefault )]
+     [PartyFeature( "KeyManagement", OptOut = true )]
      public partial class KeyManagementFeatureDriver : ApplicationIdentityFeatureDriver<KeyManagementConfiguration>
      {
          public KeyManagementFeatureDriver( ApplicationIdentityService s, IDataProtectionProvider protectorProvider, ICoreKeyStore keyStore )
@@ -397,24 +400,25 @@ or that registers feature drivers by hand (`services.AddSingleton<XXXFeatureDriv
    - **An asymmetric feature** (`base( s, "AuthCenter" )`): the feature name and the side on each driver, and **the Local
      side requires the Remote side** (its package references the Remote side's package; from
      CK.AppIdentity.AuthCenter.Local and .Remote). The configuration name of the Remote side is the feature name followed
-     by "Remote" ("AuthCenterRemote"), computed by the attribute; the two sides have the same activation:
+     by "Remote" ("AuthCenterRemote"), computed by the attribute; the two sides agree on `OptOut`:
 
      ```csharp
-     [PartyFeature( AuthCenterFeature.Name, TypeActivation.Optional, Side = FeatureSide.Local )]
+     [PartyFeature( AuthCenterFeature.Name, Side = FeatureSide.Local )]
      [Requires<RemoteAuthCenterFeatureDriver>]
      public sealed class LocalAuthCenterFeatureDriver : ApplicationIdentityFeatureDriver<AuthCenterConfiguration>
 
-     [PartyFeature( AuthCenterFeature.Name, TypeActivation.Optional, Side = FeatureSide.Remote )]
+     [PartyFeature( AuthCenterFeature.Name, Side = FeatureSide.Remote )]
      public sealed class RemoteAuthCenterFeatureDriver : ApplicationIdentityFeatureDriver
      ```
 
      A driver common to the two sides is an abstract base class (it has no attribute); consider first a static helper
      that both sides call.
-2. **Every concrete client feature declares its name:** `[PartyClientFeature( "Name", TypeActivation.X )]`
-   (CK.AppIdentity.PartyClient; a client has an `Optional` feature only when it declares it). From CK.TS.Angular:
+2. **Every concrete client feature declares its name:** `[PartyClientFeature( "Name" )]`
+   (CK.AppIdentity.PartyClient; a client feature is always opt-in: a client has it only when it declares it). From
+   CK.TS.Angular:
 
    ```csharp
-   [PartyClientFeature( "NgApp", TypeActivation.Optional )]
+   [PartyClientFeature( "NgApp" )]
    [Requires<TypeScriptClientFeature>]
    public sealed class NgAppClientFeature : ClientFeature, ITypeScriptFramework, IWebAppBuild
    ```
@@ -435,17 +439,17 @@ or that registers feature drivers by hand (`services.AddSingleton<XXXFeatureDriv
 - A name is made of letters, digits and dots, starting with a letter (no `_`), and is unique in its scope: among the
   feature drivers (the keys of a party, the "XXXRemote" ones included) and among the client features (the keys of a
   client); a party feature and a client feature can have the same name. The engine reports a duplicate, a missing
-  attribute, an attribute on a type that is not a concrete package, a `TypeActivation.None`.
-- The two sides of an asymmetric feature agree on their activation.
-- **The scopes are checked at build time and at start:** the features a local party has (its declared ones and the ones
-  that are not optional and not turned off) and the features of each client (the same, with the features of its party as
+  attribute, an attribute on a type that is not a concrete package.
+- The two sides of an asymmetric feature agree on `OptOut`.
+- **The scopes are checked at build time and at start:** the features a local party has (its declared ones and the opt-out
+  ones that are not turned off) and the features of each client (the same, with the features of its party as
   its outer scope): a required feature (`[Requires<T>]`) or abstraction must be there, a single abstraction (`[IsSingle]`)
   is implemented at most once. The uniqueness is the one of what is declared, not of what is available: a client that
   declares two `IWebAppBuild` is an error, a client that can have both is fine. A party that declares a feature that
   requires another one must declare it too (it was only seen when a client required it).
-- The activation is also the optionality of the package (`IsOptional`): the engines that process a type set apply it
+- Opt-in is also the optionality of the package (`IsOptional`): the engines that process a type set apply it
   (the ResourceSpace keeps an optional package only when something requires it). A type set that nothing restricts has
-  all the types of its App, the optional drivers too: a party has an `Optional` feature when it declares it.
+  all the types of its App, the opt-in drivers too: a party has an opt-in feature when it declares it.
 - A driver whose type is not in the `PartyComponentDirectory` throws at construction ("is not a party component of the
   application"); a service without the directory throws "No PartyComponentDirectory".
 - An abstraction without `[IsSingle]` nor `[IsMultiple]` is an engine error, as a requirement that is neither a party
@@ -524,13 +528,14 @@ In a test configuration: `c["Parties:0:AutoTrustKey"]` becomes `c["Parties:0:Key
   that is not a boolean) fails the setup instead of a warning. `CngCoreKeyStore`'s constructor is
   `( DefaultCoreKeyStore fallback, IServiceProvider? services )`.
 - **PasswordLost** is an option of the AuthCenter (CK.UserProfile.UserPassword.Lost now references
-  CK.AppIdentity.AuthCenter.Local), enabled by default: `"AuthCenter": { "PasswordLost": false }` turns the lost
-  password flow off (no recovery mail, the anonymous command answers the same; a recovery link is refused). An
+  CK.AppIdentity.AuthCenter.Local), opt-in (U48): `"AuthCenter": { "PasswordLost": true }` (or its section) turns the
+  lost password flow on; without it, the flow is off (no recovery mail, the anonymous command answers the same; a
+  recovery link is refused). An
   application that is not an Authentication Center has no lost password flow. `PasswordLostTokenService.FallbackLifetime`
   is `PasswordLostOption.DefaultTokenLifetime`, and the service has `Option` and `IsEnabled`. It exists only with the
   "Password" option of the AuthCenter and the "MailSender" feature of the party (`[Requires<AuthCenterPasswordOption>]`,
-  `[Requires<MailSenderFeatureDriver>]`): left to its default it is disabled without them, enabled explicitly it is an
-  error. "UserInvitation" (CK.UserManagement.UserInvitation, required) requires "MailSender" too.
+  `[Requires<MailSenderFeatureDriver>]`): declared without them, it is an
+  error. "UserInvitation" (CK.UserManagement.UserInvitation, opt-in too) requires "MailSender".
 
 **Check:** the parties start without "unknown key" warnings. CK-Sample-AspNetAuth, CK-Ng-Admin, CK-Ng-User-UserProfile and
 the tests of CK-AppIdentity-Transport are migrated this way.
@@ -538,7 +543,7 @@ the tests of CK-AppIdentity-Transport are migrated this way.
 ## U8. An option declares its data
 
 An option (`IPartyComponentOption<TOwner>`: an option of a feature driver or of a client feature) declares its name and
-its activation, reads its configuration in its constructor, and its owner holds it.
+whether it is opt-out, reads its configuration in its constructor, and its owner holds it.
 
 **Detect:** `[FeatureOption]` or `[PartyClientOption]`; an override of `HttpEndpointOption.Initialize`, `HostingClientOption.Initialize` or
 `ClientFeature.InitializeOptions`; a call to `PartyComponentOptionInfo.Create( services )`; an owner that selects its
@@ -546,24 +551,26 @@ options itself (`PartyComponentOptionDirectory.TrySelect` followed by `Create`).
 
 **Do:**
 
-1. **The attribute names the option:** `[FeatureOption]` becomes `[PartyFeatureOption( "Name", TypeActivation.X )]`
+1. **The attribute names the option:** `[FeatureOption]` becomes `[PartyFeatureOption( "Name" )]`
    (CK.AppBuilder.Abstractions, namespace `CK.AppIdentity`), `[PartyClientOption]` becomes
-   `[PartyClientFeatureOption( "Name", TypeActivation.X )]` (same package and namespace). Keep the former name, the type name without its "Option" suffix; `IsEnabledByDefault = true`
-   becomes `TypeActivation.ByDefault`, nothing (opt-in) `TypeActivation.Optional`. From CK.UserProfile.UserPassword.Lost:
+   `[PartyClientFeatureOption( "Name" )]` (same package and namespace). Keep the former name, the type name without its
+   "Option" suffix. An option is opt-in; `OptOut = true` is for an option whose "on" is the safe state ("CngKeyStore",
+   "StaticFiles"): an option that had `IsEnabledByDefault = true` for another reason becomes opt-in and its
+   configurations list it (U48). From CK.UserProfile.UserPassword.Lost:
 
    ```csharp
-   [PartyFeatureOption( "PasswordLost", TypeActivation.ByDefault )]
+   [PartyFeatureOption( "PasswordLost" )]
    public sealed class PasswordLostOption : IPartyComponentOption<LocalAuthCenterFeatureDriver>
    ```
 
-   `PartyComponentOptionInfo.IsEnabledByDefault` is computed from its `Activation`.
+   `PartyComponentOptionInfo.IsEnabledByDefault` is its `OptOut`.
 2. **The option's constructor reads its configuration:** a parameter of type `IConfiguration`
    (Microsoft.Extensions.Configuration; a plain one, at most one) is the option's section, null when the option is enabled
    by default or by `true`. It reads it into its properties and **throws on an invalid value**; the other parameters are
    services, as before. From CK.AppIdentity.HttpEndpoint:
 
    ```csharp
-   [PartyFeatureOption( "ForwardedHeaders", TypeActivation.Optional )]
+   [PartyFeatureOption( "ForwardedHeaders" )]
    public sealed class ForwardedHeadersOption : HttpEndpointOption
    {
        public ForwardedHeadersOption( IConfiguration? configuration )
@@ -598,11 +605,11 @@ options itself (`PartyComponentOptionDirectory.TrySelect` followed by `Create`).
   (its whole section; an option with a configuration model is read key by key along all of them, U29).
 - An option that throws fails the setup of the party (an option of a feature driver) or makes the client an error (an
   option of a client feature).
-- The name of an option is unique among the options of its owner; a `TypeActivation.Required` option is always enabled.
+- The name of an option is unique among the options of its owner.
 - **An option can require a configurable type of its level or above** (`[Requires<T>]`, not optional): a party feature
   for an option of a feature driver or of a client feature (`[Requires<MailSenderFeatureDriver>]`). Outside the options of its owner, the requirement doesn't order it but means "only with it", as
-  between options: an option enabled by default is disabled without it (an information is logged), an option enabled
-  explicitly (or required) is an error, at run time and, for an explicit option of a party, at build time. An option of
+  between options: an opt-out option that is not declared is disabled without it (an information is logged), an option
+  enabled explicitly is an error, at run time and, for an explicit option of a party, at build time. An option of
   a party component can require a feature driver only (the engine refuses another type).
 - The engine refuses more than one `IConfiguration` parameter and a parameter of a derived configuration type
   (`IConfigurationSection`, `ImmutableConfigurationSection`).
@@ -635,7 +642,7 @@ Two moves keep the package names:
 - **CK.AppBuilder and CK.AppDeployment** are produced by CK-AppBuilder (version line 37.0.1-0.uc), no longer by CK-StObj:
   a `<PackageReference>` only takes the new version.
 - **The declarations of the configuration** are in **CK.AppBuilder.Abstractions** (CK-Abstractions, 32.0.0-0.uc): the
-  configuration attributes of CK.Abstractions (`IConfigurableTypeAttribute`, `TypeActivation`, `[Configuration...]`),
+  configuration attributes of CK.Abstractions (`IConfigurableTypeAttribute`, `[Configuration...]`),
   `IConfigurationModel` (`ICKomposableAppBuilder` is in CK.Engine.Configuration), `[PartyFeature]`, `[PartyFeatureOption]`,
   `IPartyComponent`, `IApplicationIdentityFeatureDriver`, `IPartyComponentOption<TOwner>`, `[PartyClientFeature]`,
   `[PartyClientFeatureOption]` and `[PartyClientFact]` (its `IsValidKey` and `IsValidValue` are the rules of the facts).
@@ -741,7 +748,7 @@ CK.AppIdentity.MailSender.Local, CK.AppIdentity.MailSender.Remote or CK.IO.MailS
    `"MailRelayRemote"` is a sender of its local party, named after it (`"$Backend"`). `"MailRelayRemote": { "Sender": "Support" }`
    asks the relay for its "Support" sender.
 4. **A sender kind** (an `EmailSenderFactory`) becomes an option of the feature: a `MailSenderOption` decorated with
-   `[PartyFeatureOption( "Name", TypeActivation.Optional )]` that reads its named senders in its constructor
+   `[PartyFeatureOption( "Name" )]` that reads its named senders in its constructor
    (`MailSenderOption.ReadNamedSenders`, see U8).
 5. **The code that sends mails:** `IDefaultEmailSender` is unchanged (the default sender of the root party). The senders of
    another local party: `party.GetMailSender( name )` (`MailSenderExtensions`, the default one when `name` is null) or its
@@ -1315,12 +1322,12 @@ its family.
 
    A test without engine registers the option: `services.AddPartyComponentOptions( typeof( Oidc.AuthCenterOidcOption ) )`
    (CK.Testing.AppIdentity), with `services.AddSingleton<Oidc.AuthCenterOidcHttpClient>()`.
-2. **A configuration that disables a family** writes it in the AuthCenter's section: `"AuthCenterOidc": false` becomes
-   `"AuthCenter": { "Oidc": false }` (the same for `"Passkey"`).
+2. **A family is opt-in** (U48): the AuthCenter's section lists the families that it uses (`"AuthCenter": { "Password":
+   true, "Oidc": { ... } }`); a `"AuthCenterOidc": false` (or `"AuthCenterPasskey": false`) is removed.
 3. **A family of its own** is an option of the AuthCenter that creates the family (from CK.AppIdentity.AuthCenter.Oidc):
 
    ```csharp
-   [PartyFeatureOption( "Oidc", TypeActivation.ByDefault )]
+   [PartyFeatureOption( "Oidc" )]
    [ConfigurationSecret( "Party:*:ClientSecret" )]
    public sealed class AuthCenterOidcOption : IPartyComponentOption<LocalAuthCenterFeatureDriver>, IAuthCenterSchemeFamilyOption
    {
@@ -1342,8 +1349,8 @@ its family.
   `LocalAuthCenter`; `LocalAuthCenter.SchemeFamilies` lists them as before.
 - **A scheme without an enabled family is not available:** `IGetLoginSchemesQCommand` lists the schemes of the enabled
   families whose provider is registered (nothing without a local AuthCenter), and the login of any other scheme fails with
-  `"Authentication.UnknownScheme"`. `"AuthCenter": { "Password": false }` (or `"Weak"`, `"Passkey"`, `"Oidc"`) turns a
-  login method off for a party. The password management commands are not affected.
+  `"Authentication.UnknownScheme"`. `"AuthCenter": { "Password": true }` (or `"Weak"`, `"Passkey"`, `"Oidc"`, `true` or
+  its section) turns a login method on for a party: a family is opt-in (U48). The password management commands are not affected.
 - An invalid section of a family fails the setup of the party ("Unable to create the option 'AuthCenter:Oidc': ..."),
   a sub-section of the AuthCenter that is not an option of an installed package is still an error.
 
@@ -1795,7 +1802,7 @@ whose `Create` reads its section; an `"AuthCenter": { "Oidc": { "<Scheme>": { ..
    CK.AppIdentity.AuthCenter.Passkey:
 
    ```csharp
-   [PartyFeatureOption( "Passkey", TypeActivation.ByDefault )]
+   [PartyFeatureOption( "Passkey" )]
    public sealed class AuthCenterPasskeyOption : IPartyComponentOption<LocalAuthCenterFeatureDriver>, IAuthCenterSchemeFamilyOption
    {
        public AuthCenterPasskeyOption( AuthCenterPasskeyOptionConfiguration configuration, IServiceProvider services )
@@ -1813,7 +1820,7 @@ whose `Create` reads its section; an `"AuthCenter": { "Oidc": { "<Scheme>": { ..
    the Remote side the remotes ("XXXRemote"). From CK.AppIdentity.HttpEndpoint (CK-AspNet):
 
    ```csharp
-   [PartyFeature( "HttpEndpoint", TypeActivation.Optional )]
+   [PartyFeature( "HttpEndpoint" )]
    // The URLs are the ones of a deployment: each one writes its own.
    [ConfigurationPerDeployment( "Party:Urls" )]
    public sealed class HttpEndpointFeatureDriver : ApplicationIdentityStaticFeatureDriver<HttpEndpointConfiguration>, IDevRunningStatusContributor
@@ -2074,13 +2081,13 @@ its options. The type set of a party or a client (`"Types"`, `"ExcludedTypes"`) 
 4. **The Metrics consumers are options of "Metrics"** (CK-Metrics): `"MetricsCsv"` becomes `"Metrics": { "Csv": { ... } }`,
    `"MetricsInfluxDb"` becomes `"Metrics": { "InfluxDb": { ... } }` (same keys). "Metrics" is optional: a party declares
    it (`true` or its section). InfluxDB's `Token` and `Password` are secrets (`{ "$SECRET": "<Name>" }`, U20). A consumer
-   of your own is an option of the feature: an `IMetricsConsumerOption` (`[PartyFeatureOption( "Name", TypeActivation.Optional )]`,
+   of your own is an option of the feature: an `IMetricsConsumerOption` (`[PartyFeatureOption( "Name" )]`,
    its constructor receives its configuration model) whose `CreateConsumer( monitor, log, party )` creates it: the
    "Metrics" driver registers and starts it once its FasterLog is ready.
 5. **A driver of your own that reads its section has a model** (an `IConfigurationModel` class, U29): the feature driver
    specializes `ApplicationIdentityFeatureDriver<TModel>` (`GetModel( party )`), the client feature takes it in its
    constructor (`ClientFeatureDriver<T, TModel>`), and it stops reading the section and checking its keys. A setting that
-   was "on when its section exists" makes the feature `TypeActivation.Optional`. A setting that must be configured on
+   was "on when its section exists" makes the feature opt-in. A setting that must be configured on
    each party (a security setting) is `[ConfigurationNoDefaults]` on the property of the model (CK.AppBuilder.Abstractions).
 6. **A value read by the build** is a `[Compile]` property of the model of its component (U18). An App builder
    contributor receives the Compile view of the model (its `[Compile]` values, the others at their defaults) from the
@@ -3193,6 +3200,125 @@ configures a real object with a secret.
 **Check:** the build of the development sets up the database with the secrets of `#Dev/Secrets.json`; a test of the
 engine passes its secrets. CK-Database (`SqlServerEngineAttributeImpl`) uses it.
 
+## U47. `TypeActivation` is gone: a configurable type is opt-in, or opt-out with `OptOut = true`
+
+A party feature, an option of a party feature and an option of a client feature are opt-in (a party, a feature or a
+client has them only when it declares them: `true` or their section) or opt-out (there unless the configuration turns
+them off: `false`): one boolean, `OptOut`, replaces the `TypeActivation` enum of CK.Abstractions (`Optional`,
+`ByDefault`, `Required`). A client feature is always opt-in. The singletons (`[ConfigurationSection]`, U40) and the
+configurable real objects (`[ConfigurableRealObject]`, U44) have no activation.
+
+**Detect:** `TypeActivation` (the declarations `[PartyFeature( "X", TypeActivation.Y )]`, `[PartyFeatureOption]`,
+`[PartyClientFeature]`, `[PartyClientFeatureOption]`); a read of `Activation` on an `IConfigurableTypeAttribute`, a
+`PartyComponentInfo`, a `PartyComponentOptionInfo`, an `ApplicationIdentityFeatureDriver` or a `ConfigurableOptionModel`;
+`PartyComponentOptionInfo.IsRequired`; `ConfigurableTypePresence.TryGetPresence`; an attribute of your own that implements
+`IConfigurableTypeAttribute`; a test that expects "is required: it can't be false." or "is required: it can't be turned
+off".
+
+**Do:**
+
+1. **The declarations:** `TypeActivation.Optional` is removed (opt-in is the default), `TypeActivation.ByDefault` becomes
+   `OptOut = true` (a named argument of `[PartyFeature]`, `[PartyFeatureOption]` and `[PartyClientFeatureOption]`), a
+   `TypeActivation.Required` component becomes opt-out or opt-in (no component is always there). From
+   CK.AppIdentity.KeyManagement, CK.AppIdentity.HttpEndpoint and CK.TS.AspNet.Clients:
+
+   ```csharp
+   [PartyFeature( "KeyManagement", OptOut = true )]
+   public partial class KeyManagementFeatureDriver : ApplicationIdentityFeatureDriver<KeyManagementConfiguration>
+   ```
+
+   ```csharp
+   [PartyFeature( "HttpEndpoint" )]
+   ```
+
+   ```csharp
+   [PartyClientFeatureOption( "StaticFiles", OptOut = true )]
+   ```
+
+   A client feature has no boolean: `[PartyClientFeature( "NgApp" )]`. The opt-out features of the stack are
+   "KeyManagement", "Transport", "CrisChannel", "PartyClient", "DevRunningStatus", "ObjectMixer" and "MailSender"; its
+   opt-out options are "CngKeyStore" and "StaticFiles" (their "on" is the safe state); the other ones are opt-in (U48).
+2. **A reader of the activation** reads `OptOut`: `IConfigurableTypeAttribute.OptOut` (a default interface member: false,
+   opt-in; `IsOptional` is `!OptOut`), `PartyComponentInfo.OptOut` (`IsOptional` stays), `PartyComponentOptionInfo.OptOut`
+   (`IsEnabledByDefault` is `OptOut`; `IsRequired` is gone), `ApplicationIdentityFeatureDriver.OptOut`,
+   `ConfigurableOptionModel.OptOut`. The constructors of `PartyComponentInfo` and `PartyComponentOptionInfo` (the
+   generated code) take a `bool optOut` instead of the activation.
+3. **An attribute of your own** that implements `IConfigurableTypeAttribute` drops its `Activation`; when its types can
+   be opt-out, it exposes `public bool OptOut { get; init; }` (otherwise the interface's default makes them opt-in).
+4. **The presence rules** (`ConfigurableTypePresence`, CK.Engine.Configuration): `TryGetPresence( monitor, key,
+   activation, kind, name, out isPresent )` is gone: `ConfigurableTypePresence.IsPresent( key, optOut )` for a
+   configurable type, `ConfigurableTypePresence.CheckWithoutActivation( monitor, key, kind, name )` for a singleton or a
+   real object.
+
+**Behavior:**
+- `false` turns an opt-out type off; `true` on an opt-out type and `false` on an opt-in one are redundant (a warning at
+  start). No component can't be turned off: the error "is required: it can't be turned off" no longer exists.
+- A singleton or a configurable real object set to `false` is an error: "The singleton 'X' can't be false.", "The real
+  object 'X' can't be false.".
+- The two sides of an asymmetric feature agree on `OptOut`.
+- The configurator (CK-Configurator) shows opt-in or opt-out (its catalog: `ConfigurableType.OptOut`,
+  `IConfigurableTypeInfo.OptOut`); `false` on an opt-in type of a local party or a client is a warning there too. It
+  checks a configurable real object with the type that declares it: a key that only a specialization of the catalog has
+  is a warning that names it and its package (valid only if the AppContext holds it).
+
+**Check:** no `TypeActivation` is left; the engine runs and the parties start. Every repository of the stack is migrated
+this way.
+
+## U48. The options of the AuthCenter are opt-in
+
+The login methods of the AuthCenter ("Password", "Passkey", "Oidc", "Weak"), "PasswordLost" and "UserInvitation" were
+enabled as soon as their package was in the App; they are opt-in (U47): the configuration of the AuthCenter lists the
+ones it uses. A package brought by a closure no longer turns a login method on.
+
+**Detect:** an AuthCenter (`"Local": { "AuthCenter": ... }` in a `ckonf.json`, `c["Local:AuthCenter"] = "true"` in a
+test) in an App that holds CK.AppIdentity.AuthCenter.Password, .Passkey, .Oidc or .Weak, CK.UserProfile.UserPassword.Lost
+or CK.UserManagement.UserInvitation, and whose section doesn't list them.
+
+**Do:** the section of the AuthCenter lists each option that it uses, `true` or its section. From the central
+`ckonf.json` of CK-Sample-AspNetAuth:
+
+```jsonc
+"Local": {
+  "AuthCenter": {
+    "SessionLifetime": "1.00:00:00",
+    // The options of the AuthCenter are opt-in: the login methods, the lost password flow and the invitations.
+    "Password": true,
+    "Weak": true,
+    "PasswordLost": true,
+    "UserInvitation": true,
+    "Oidc": {
+      "Schemes": { ... }
+    },
+    "Passkey": { ... }
+  },
+```
+
+In a test (from CK-Ng-Admin's `UserManagementNgTests`):
+
+```csharp
+c["FullName"] = "UMTest/$Server";
+// The options of the AuthCenter are opt-in.
+c["Local:AuthCenter:Password"] = "true";
+c["Local:AuthCenter:Weak"] = "true";
+c["Local:AuthCenter:UserInvitation"] = "true";
+```
+
+`AuthCenterApplicationTestingExtensions.DefaultIdentity` (CK.Testing.Engine.AppIdentity.AuthCenter) declares "Password"
+and "Weak", the two families of its `AuthCenterApplicationAssemblies`. List only the options whose package is in the App:
+a key of an option that is not installed is an unknown key of the AuthCenter (an error). A `"Password": false` (or
+another one) that turned a login method off is removed (redundant: a warning).
+
+**Behavior:**
+- An AuthCenter that doesn't list "Password" has no "Basic" login: the scheme listing doesn't show it, its login fails
+  with `"Authentication.UnknownScheme"` (the same for "Weak", "Passkey" and "Oidc").
+- "PasswordLost" without "Password" (or without the "MailSender" feature of the party) is an error once declared; it was
+  disabled silently when it was there by default.
+- "CngKeyStore" (the keys of a party in the TPM) and "StaticFiles" (the cache and security headers of a client
+  application) stay opt-out.
+
+**Check:** the scheme listing of the AuthCenter shows the same schemes as before; the lost password and the invitations
+work. CK-Sample-AspNetAuth, CK-Ng-Admin, CK-Ng-User-UserProfile and CK-Ng-Zorro-Contrib are migrated this way.
+
 ## The final checklist
 
 1. Every builder has a `ckonf.json` (its `"App"` or `"Apps"` with the keys of their party directly in them, the client
@@ -3204,12 +3330,12 @@ engine passes its secrets. CK-Database (`SqlServerEngineAttributeImpl`) uses it.
 3. No `IPartyClientFactory`, `TypeScriptClient` nor `PartyClient` subclass is left: the clients are bags of client
    features, declared with `TypeScript`, `NgApp` and `Hosting` (U1, U3).
 4. No `AllowFeatures` nor `DisallowFeatures` is left: the features are declared by their key (U4).
-5. Every concrete feature driver calls `base( s )` and declares its feature with `[PartyFeature( "Name", TypeActivation.X )]`,
-   every concrete client feature with `[PartyClientFeature( "Name", TypeActivation.X )]`; every party component abstraction declares `[IsSingle]` or `[IsMultiple]`; the engine maps of the tests
+5. Every concrete feature driver calls `base( s )` and declares its feature with `[PartyFeature( "Name" )]` (or
+   `OptOut = true`), every concrete client feature with `[PartyClientFeature( "Name" )]`; every party component abstraction declares `[IsSingle]` or `[IsMultiple]`; the engine maps of the tests
    list the generated directories, the tests without engine use CK.Testing.AppIdentity (U5).
 6. No `PartyDescriptionFeatureDriver` nor `"PartyDescription"` key is left (U6).
 7. Every key of a party is one of its own keys or a feature: the settings are in the sections of their feature (U7).
-8. Every option declares its name and its activation (`[PartyFeatureOption]`, `[PartyClientFeatureOption]`), no option
+8. Every option declares its name (`[PartyFeatureOption]`, `[PartyClientFeatureOption]`, opt-in or `OptOut = true`), no option
    has an `Initialize`: each one reads its `IConfiguration` in its constructor; no
    `ClientFeature.InitializeOptions` override is left (U8).
 9. No package reference to a former name of U9 is left, no `CK.Engine.TypeCollector` nor `CK.Testing.AppIdentity.Cris` namespace (U9).
@@ -3274,3 +3400,7 @@ engine passes its secrets. CK-Database (`SqlServerEngineAttributeImpl`) uses it.
     no `SqlServerAspect`; no reader of `"SqlServer:DefaultDatabaseConnectionString"`: it is
     `"RealObjects:SqlServer:DefaultDatabaseConnectionString"`; the hosts' `appsettings.json` are regenerated (U45).
 42. An engine that needs a secret at build time reads its real object with `GenContext.TryReadBuildConfiguration` (U46).
+43. No `TypeActivation` nor `Activation` reader is left: the opt-out declarations say `OptOut = true`, the singletons and
+    the real objects are never `false` (U47).
+44. Every AuthCenter lists the options that it uses: "Password", "Passkey", "Oidc", "Weak", "PasswordLost",
+    "UserInvitation" (U48).
