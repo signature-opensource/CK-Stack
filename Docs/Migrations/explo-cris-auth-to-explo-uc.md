@@ -875,7 +875,7 @@ with a `[Compile]` value of a model: NgApp's `RequestPath`, `DevServerPort`, the
    the projection: `ckli build --build-impacts commit` does it.
 3. **A contributor of your own** (`IAppBuilderContributor`) describes what it handles:
    `AppConfiguration.AddArchitecture( title, markdown )` adds a section (a level 2 heading, its content at level 3 or
-   below). `ConfigurationModelMarkdown.AppendTable( builder, description, model, writtenKeys, compileView )` (CK.ConfigurationModel)
+   below). `ConfigurationModelMarkdown.AppendTable( builder, description, model, writtenKeys, compileView )` (CK.ConfigurationReader)
    writes a model as a table (its `[Compile]` properties only with `compileView: true`), `*(default)*` on the keys that
    the configuration doesn't write. Never a secret value.
 
@@ -1040,7 +1040,7 @@ feature driver or of a client feature) receives its configuration as a **model**
 of its section, read and validated for it, and described as a JSON Schema for the tools (the configurator shows it).
 Nothing reads a section by hand any more: an option takes its model or nothing (an `IConfiguration` parameter is an
 error), a feature driver and a client feature get their model, the parties expose theirs (U22). The package
-**CK.ConfigurationModel** (the new repository CK-ConfigurationModel, version line 0.0.0-0.uc) reads the models; its
+**CK.ConfigurationReader** (the new repository CK-ConfigurationModel, version line 0.0.0-0.uc) reads the models; its
 README describes every rule.
 
 **Detect:**
@@ -1053,7 +1053,7 @@ README describes every rule.
   `MailSenderOption.ReadNamedSenders`, `MailKitOption.Read`.
 
 **Do:**
-1. **Reference CK.ConfigurationModel** in the project that reads a model by hand (a tool, a test), unless it comes
+1. **Reference CK.ConfigurationReader** in the project that reads a model by hand (a tool, a test), unless it comes
    through another reference (CK.AppIdentity and CK.AppBuilder bring it). A project that only declares a model needs
    CK.Abstractions.
 2. **Declare the model:** a public concrete class that implements `IConfigurationModel` (CK.Abstractions, namespace
