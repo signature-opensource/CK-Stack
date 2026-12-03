@@ -21,7 +21,7 @@ the repository wants the capability.
 
 | Id | Area | Breaking? |
 |---|---|---|
-| [U1](#u1-the-renamed-and-retired-packages) | The renamed and retired packages: `CK.Testing.Engine.*`, CK.TypeCache and CK.TypeSet, CK.Globalization.StObj retired | Yes (the package references, two namespaces) |
+| [U1](#u1-the-renamed-and-retired-packages) | The renamed and retired packages: `CK.Testing.Engine.*`, CK.TypeCache and CK.TypeSet; CK.Globalization.StObj, CK.AppIdentity.Configuration and CK.AppIdentity.Hosting retired (the identity of the host is generated code) | Yes (the package references, two namespaces, `AddApplicationIdentityServiceConfiguration`) |
 | [U2](#u2-pfeature-is-renamed-model) | "PFeature" is renamed "Model": `[IsModel]`, `[IsModelDefiner]`, `[RemoveModel]` | Yes (the `AssemblyInfo.cs` that use them) |
 | [U3](#u3-the-poco-type-system-the-union-types-and-ipocodirectory-are-gone-ckpocoengine) | The Poco type system: the union types and `IPocoDirectory` are gone, CK.Poco.Engine is locked before the code generation | Yes (code generators only) |
 | [U4](#u4-optionalalsoregistertypet) | `[OptionalAlsoRegisterType<T>]`: a type brings another one when it can | No (new) |
@@ -66,7 +66,7 @@ the repository wants the capability.
 
 "Engine" in a package name now means that the package generates and compiles C# code. The testing packages that run
 the engine are named `CK.Testing.Engine.*`; the cache of the types and the type sets, which generate nothing (a
-configuration tool can use them), lose "Engine". Two packages are retired.
+configuration tool can use them), lose "Engine". Four packages are retired.
 
 | Was (explo/cris-auth) | Is (explo/uc) | Repository, version line |
 |---|---|---|
@@ -80,6 +80,8 @@ configuration tool can use them), lose "Engine". Two packages are retired.
 | CK.Testing.Cris.Authentication | CK.Testing.Engine.Cris.Authentication | CK-Cris, 3.0.0-0.uc |
 | CK.Engine.TypeCollector (CK-StObj) | CK.TypeCache, and CK.TypeSet for `BinPathTypeGroup` | CK-ResourceSpace and CK-Engine, 36.0.2-0.uc |
 | CK.Globalization.StObj (retired) | CK.Globalization.Abstractions (U16) | CK-Globalization-Engine, 4.0.0-0.uc |
+| CK.AppIdentity.Configuration (retired) | CK.AppIdentity.Abstractions (the configuration models of the parties, U22) | CK-AppIdentity, 3.0.0-0.uc |
+| CK.AppIdentity.Hosting (retired) | CK.AppIdentity (the `#Dev` folder; the identity of the host is initialized by the generated code: step 4) | CK-AppIdentity, 3.0.0-0.uc |
 
 CK.Testing.AppIdentity and CK.Testing.AppIdentity.TransportLayer keep their names (they don't run the engine).
 
@@ -92,12 +94,17 @@ Some types move to another package:
   `ConfigurationSecretValue`, `ICKomposableMap`.
 - **The contracts of the party components** are in **CK.AppIdentity.Abstractions** (CK-AppIdentity, 3.0.0-0.uc,
   `PartyComponents/`, namespace `CK.AppIdentity`): `[PartyFeature]`, `[PartyFeatureOption]`, `IPartyComponent`,
-  `IApplicationIdentityFeatureDriver`, `IPartyComponentOption<TOwner>`, `[PartyClientFeature]`,
-  `[PartyClientFeatureOption]` and `[PartyClientFact]` (its `IsValidKey` and `IsValidValue` are the rules of the facts).
-  CK.AppIdentity brings it.
+  `IApplicationIdentityFeatureDriver`, `IPartyComponentOption<TOwner>`, with the configuration models of the parties
+  (`AppIdentityConfiguration` and its parts, U22: they were in CK.AppIdentity.Configuration) and the rules of the facts
+  of the clients (`ClientApplicationFacts.IsValidKey` and `IsValidValue`). CK.AppIdentity brings it.
+- **The client applications of the parties** are a plugin of CK.AppIdentity: **CK.AppIdentity.PartyClient** has
+  `[PartyClientFeature]`, `[PartyClientFeatureOption]`, `[PartyClientFact]` and the models of `"PartyClient"`
+  (`PartyClientConfiguration`, `ClientConfiguration`); the App builder reads the clients with
+  **CK.AppIdentity.PartyClient.Engine** (`PartyClientAppBuilderContributor`, U31).
 
 **Detect:** a `<PackageReference>` to a name of the first column; `using CK.Engine.TypeCollector;`;
-`using CK.Testing.AppIdentity.Cris;`; a `CKDEPRECATED` build error.
+`using CK.Testing.AppIdentity.Cris;`; a `CKDEPRECATED` build error; `AddApplicationIdentityServiceConfiguration`,
+`CKAppIdentityHostApplicationBuilderExtensions`.
 
 **Do:**
 1. Replace the package references (the second column, the version of its repository's line). A test project rarely
@@ -108,19 +115,32 @@ Some types move to another package:
    reference CK.TypeSet, directly or through CK.Engine).
 3. `CK.Testing.AppIdentity.Cris` (the namespace of CK.Testing.AppIdentity.Cris: `RunningApplication`,
    `RunningApplicationPair`, the test commands) becomes `CK.Testing.Engine.AppIdentity.Cris`.
+4. **`AddApplicationIdentityServiceConfiguration()` is gone** (CK.AppIdentity.Hosting): the generated code initializes
+   the identity of the host (`ICKomposableMap.ConfigureHost( builder )`, that CK.AppHost calls: a host has nothing to
+   do). A test that builds a host with the generated map calls it after the registration of the map:
+
+   ```csharp
+   builder.Services.AddStObjMap( TestHelper.Monitor, map );
+   map.ConfigureHost( builder );
+   ```
+
+   A test without generated code calls `builder.AddAppIdentityConfigurationForTests()` (CK.Testing.AppIdentity): it
+   registers the configured `"AppIdentity"` singleton and initializes the identity. A `PreserveAssemblyReference` of
+   `CKAppIdentityHostApplicationBuilderExtensions` names `CK.AppIdentity.AppIdentityHost`.
 
 The helpers of the other testing packages stay in the `CK.Testing` namespace: their consumers change only the
 package reference.
 
 **Behavior:** the last version of CK.Testing.StObjEngine, CK.Testing.AspNetServer, CK.Testing.SqlServerEngine,
-CK.Testing.SqliteEngine, CK.Testing.TypeScriptEngine, CK.Testing.AppIdentity.Cris and CK.Globalization.StObj is a
-tombstone: a project that
+CK.Testing.SqliteEngine, CK.Testing.TypeScriptEngine, CK.Testing.AppIdentity.Cris, CK.Globalization.StObj,
+CK.AppIdentity.Configuration and CK.AppIdentity.Hosting is a tombstone: a project that
 depends on it, directly or not, fails with a `CKDEPRECATED` error that names the replacement. The generated
 `jest.config.js` of the TypeScript tests changes its comment ("CK.Testing.Engine.TypeScript uses this"): a build impact
-to commit.
+to commit. The `#Dev` folder of a development solution (`#Dev/Start.ps1`, the manifests of the parties) comes with
+CK.AppIdentity. The generated map gives the .NET environment of the host (`ICKomposableMap.EnvironmentName`: U12).
 
-**Check:** no name of the first column is left in a `.csproj` and no `CK.Engine.TypeCollector` in the code; the
-repository builds. Every repository of the World is migrated this way.
+**Check:** no name of the first column is left in a `.csproj`, no `CK.Engine.TypeCollector` in the code and no
+`AddApplicationIdentityServiceConfiguration`; the repository builds. Every repository of the World is migrated this way.
 
 ## U2. "PFeature" is renamed "Model"
 
@@ -968,6 +988,13 @@ of `host.Run()`. A host project is a plain executable of the base SDK.
 **Behavior:**
 - A failure of `Run` (a missing secret, an invalid configuration, a port already in use...) is written on the standard
   error and logged, and `Run` returns 1: never an unhandled exception.
+- **The .NET environment of a deployed host is the one of its party:** the build of a deployment sets the
+  `ICKomposableMap.EnvironmentName` of the generated map (CK.AppIdentity: `Sample/Auth3/$Front/#Production` is
+  `Production`); CK.AppHost uses it unless the process gives one (`--environment`, `DOTNET_ENVIRONMENT`,
+  `ASPNETCORE_ENVIRONMENT`). A development build leaves it null (the usual default). A map of your own (a test fake)
+  implements it (null).
+- The generated map configures the host (`ICKomposableMap.ConfigureHost( builder )`: the identity of the application,
+  U1): CK.AppHost calls it once the map has registered its services.
 - An `IAppHostRunner` is a real object (the generated code has it before the host is built): `IAppHostRunner.ConfigureHost`
   configures the builder of the host, `IAppHostRunner.Run` runs it, `IAppHostRunner.OnBuildFailure` is called when the host
   fails to build. An App has at most one runner (the engine refuses two).
@@ -1773,7 +1800,8 @@ The configuration of an application's parties is the **`"AppIdentity"`** section
 start by the generated code, at the root of the App's `ckonf.json` and of the host's configuration. Its parts are
 configuration models (U14): `LocalPartyConfiguration` (a `"Local"`), `RemotePartyConfiguration` (a remote),
 `TenantConfiguration` (a tenant domain). The list `"Parties"` is replaced by two keyed sections: **`"Remotes"`** and
-**`"Tenants"`**; the groups are gone. The configuration classes of CK.AppIdentity.Configuration are replaced:
+**`"Tenants"`**; the groups are gone. The configuration classes of CK.AppIdentity.Configuration are replaced (they are
+in CK.AppIdentity.Abstractions, U1):
 
 | Was (explo/cris-auth) | Is (explo/uc) |
 |---|---|
@@ -1888,8 +1916,9 @@ configuration models (U14): `LocalPartyConfiguration` (a `"Local"`), `RemotePart
   constructor (an invalid configuration throws): the names of the application (the defaults of the host: its application
   name and its environment), the names of the remotes and of the tenant domains, their full names and their unicity
   (case insensitive), the instances of the templates, the store and the strictness.
-- `CK.AppIdentity.Hosting`'s `AddApplicationIdentityServiceConfiguration` initializes the `CoreApplicationIdentity` from
-  the configured singleton (it no longer reads the section by hand).
+- The generated code initializes the `CoreApplicationIdentity` from the configured singleton
+  (`AppIdentityHost.InitializeCoreIdentity`, called by `ICKomposableMap.ConfigureHost`: U1); nothing reads the section by
+  hand.
 
 **Check:** no `"CK-AppIdentity"` key nor `"Parties"` is left (configuration files, user-secrets, environment variables,
 tests); the hosts start. Every repository that configures a party (CK-AppIdentity, CK-AppIdentity-Transport,
@@ -1985,14 +2014,13 @@ or that registers feature drivers by hand (`services.AddSingleton<XXXFeatureDriv
 
      Its feature has a configuration model: its driver specializes `ApplicationIdentityFeatureDriver<TModel>` (U14). A
      driver without model specializes `ApplicationIdentityFeatureDriver` (or `ApplicationIdentityStaticFeatureDriver`).
-   - **An asymmetric feature** (`base( s, "AuthCenter" )`): the feature name and the side on each driver, and **the Local
-     side requires the Remote side** (its package references the Remote side's package; from
-     CK.AppIdentity.AuthCenter.Local and .Remote). The configuration name of the Remote side is the feature name followed
-     by "Remote" ("AuthCenterRemote"), computed by the attribute; the two sides agree on `OptOut`:
+   - **An asymmetric feature** (`base( s, "AuthCenter" )`): the feature name and the side on each driver (from
+     CK.AppIdentity.AuthCenter.Local and .Remote). The two sides are independent packages: neither references nor
+     requires the other (an App that has both sides references both). The configuration name of the Remote side is the
+     feature name followed by "Remote" ("AuthCenterRemote"), computed by the attribute; the two sides agree on `OptOut`:
 
      ```csharp
      [PartyFeature( AuthCenterFeature.Name, Side = FeatureSide.Local )]
-     [Requires<RemoteAuthCenterFeatureDriver>]
      public sealed class LocalAuthCenterFeatureDriver : ApplicationIdentityFeatureDriver<AuthCenterConfiguration>
 
      [PartyFeature( AuthCenterFeature.Name, Side = FeatureSide.Remote )]
@@ -2421,7 +2449,7 @@ reads the `Http` section of a `DevRunningStatus.json` as an array.
    `Local:HttpEndpoint:Urls` to `http://127.0.0.1:0` unless `Urls` or `Kestrel` is configured.
 4. **A script that reads the running status** (`#Dev/Store/.../DevRunningStatus.json`) reads `Http` as an object:
    `{ "Urls": [...], "DefaultUrl": "..." }` (null when the endpoint is not running). The `#Dev/Start.ps1` of
-   CK.AppIdentity.Hosting does.
+   CK.AppIdentity does.
 
 **Behavior:**
 - The section is read by its model, `HttpEndpointConfiguration` (U14: `Urls`, `Kestrel`, `DefaultEndpoint`; the `Urls`
@@ -2497,11 +2525,12 @@ its options. The type set of a client (`"Types"`, `"ExcludedTypes"`) is `TypeSet
    was "on when its section exists" makes the feature opt-in. A setting that must be configured on
    each party (a security setting) is `[ConfigurationNoDefaults]` on the property of the model (CK.Abstractions).
 6. **A value read by the build** is a `[Compile]` property of the model of its component (U18). An App builder
-   contributor receives the Compile view of the model (its `[Compile]` values, the others at their defaults) from the
-   AppIdentity contributor (CK.AppIdentity.Engine): `DeclaredClient.GetCompileView<TModel>( featureName )`,
-   `AppIdentityAppBuilderContributor.GetPartyCompileView<TModel>( app, featureName )`;
+   contributor receives the Compile view of the model (its `[Compile]` values, the others at their defaults): of a party
+   from the AppIdentity contributor (CK.AppIdentity.Engine),
+   `AppIdentityAppBuilderContributor.GetPartyCompileView<TModel>( app, featureName )`; of a client from the PartyClient
+   contributor (CK.AppIdentity.PartyClient.Engine, U1), `PartyClientAppBuilderContributor.DeclaredClient.GetCompileView<TModel>( featureName )`;
    `DeclaredClient.IsOptionEnabled( featureName, optionType )` says what the configuration enables. The
-   `TypeScriptAppBuilderContributor` (CK.TypeScript.Engine) reads the "TypeScript" feature of each client; a framework's
+   `TypeScriptAppBuilderContributor` (CK.TypeScript.Engine, it takes the `PartyClientAppBuilderContributor`) reads the "TypeScript" feature of each client; a framework's
    contributor (CK.TS.Angular.Engine for "NgApp") finds its configuration (`TypeScriptAppBuilderContributor.FindConfiguration`)
    and completes it from its own model.
 7. **A transport type of your own:** `ParseAddress( monitor, typed, string path )` (the configuration path, for the
@@ -2514,7 +2543,7 @@ its options. The type set of a client (`"Types"`, `"ExcludedTypes"`) is `TypeSet
   (a model's, or a component without model) and a value that can't be read (a wrong type, an unknown enum name) are
   errors that fail the setup in strict mode, warnings in `#Dev` (the key keeps its default). A missing required key, a
   `[ConfigurationNoDefaults]` key in a `"Defaults"` and the errors of a model's `Validate` (a value out of its range) are
-  errors in every environment. "PartyClient" has a model too: `PartyClientConfiguration` (CK.AppIdentity.Configuration),
+  errors in every environment. "PartyClient" has a model too: `PartyClientConfiguration` (CK.AppIdentity.PartyClient),
   its clients are its entries (`ClientConfiguration`: a type set and the client features as slots of kind "Client"),
   never in a `"Defaults"`.
 - **The `[Compile]` values are checked by the build** (an unknown key of the section of a feature whose model has
@@ -2611,7 +2640,7 @@ differ only by a name, a port or a path.
 3. **A template entry of `"Remotes"` or of `"Tenants"`** (with or without a central configuration) is a remote or a
    tenant domain per instance. Its key is the party name of its instances, with its placeholders:
    `"Tenants": { "Shop-{Name}": { "Instances": [ "Paris", "Lyon" ] } }` (`RemotePartyTemplate`, `TenantDomainTemplate`,
-   CK.AppIdentity.Configuration).
+   CK.AppIdentity.Abstractions).
 4. **Start an instance:** the host of a fleet needs `--Instance=<Name or index>` (the `"Instance"` configuration key);
    `#Dev/Start.ps1` starts every configured instance. A test that builds the host with `CKomposableAppHost.Build` passes it
    in its arguments (`CKomposableAppHost.Build( ["--Instance=2"], ... )`).
@@ -2916,8 +2945,8 @@ CK.Mailer.MailKit; it was "Smtp"). The party that sends the mails of other parti
 **Detect:** a `"MailSender"` or `"MailSenderRemote"` key (the relay); an `"EmailSender"` key; a reference to
 CK.AppIdentity.MailSender.Local, CK.AppIdentity.MailSender.Remote or CK.IO.MailSender; `EmailSenderFeatureDriver`,
 `IEmailSenderFactory`, `EmailSenderFactory`, `SmtpEmailSenderFactory`, `RemoteMailSender`, `MailSenderHandler`,
-`LocalMailSenderFeatureDriver`, `RemoteMailSenderFeatureDriver`; an implementation of `IMailBrandingProvider`
-(CK.Mail.SharedLayout, CK-UserManagement).
+`LocalMailSenderFeatureDriver`, `RemoteMailSenderFeatureDriver`, `DefaultEmailSenderRegistration`; an implementation of
+`IMailBrandingProvider` (CK.Mail.SharedLayout, CK-UserManagement).
 
 **Do, in this order** (the key `"MailSender"` changes its meaning: rename the relay first):
 1. **The relay:** `"MailSender": true` (the relay, in its `Local`) becomes `"MailRelay": true`, `"MailSenderRemote"`
@@ -2951,7 +2980,9 @@ CK.AppIdentity.MailSender.Local, CK.AppIdentity.MailSender.Remote or CK.IO.MailS
 4. **A sender kind** (an `EmailSenderFactory`) becomes an option of the feature: a `MailSenderOption` decorated with
    `[PartyFeatureOption( "Name" )]` that reads its named senders in its constructor
    (`MailSenderOption.ReadNamedSenders`, see U27).
-5. **The code that sends mails:** `IDefaultEmailSender` is unchanged (the default sender of the root party). The senders of
+5. **The code that sends mails:** `IDefaultEmailSender` is unchanged (the default sender of the root party): it is an
+   auto service implemented by `DefaultEmailSender` (CK.Mailer; the real object `DefaultEmailSenderRegistration` is
+   gone; without generated code, `DefaultEmailSender.AddDefaultEmailSender( services )` registers it). The senders of
    another local party: `party.GetMailSender( name )` (`MailSenderExtensions`, the default one when `name` is null) or its
    `MailSenders` feature.
 6. **PasswordLost** (CK.UserProfile.UserPassword.Lost) accepts `"AuthCenter": { "PasswordLost": { "Sender": "..." } }`,
@@ -3134,7 +3165,7 @@ properties are declared `new`).
 ## The final checklist
 
 1. No package reference to a former name of U1 is left (a `CKDEPRECATED` error names it), no `CK.Engine.TypeCollector`
-   nor `CK.Testing.AppIdentity.Cris` namespace (U1).
+   nor `CK.Testing.AppIdentity.Cris` namespace, no `AddApplicationIdentityServiceConfiguration` (U1).
 2. No `PFeature` is left: `[IsModel]`, `[IsModelDefiner]`, `[RemoveModel]` (U2).
 3. No `[UnionType]`, `IUnionPocoType`, `PocoTypeKind.UnionType` nor `IPocoDirectory` is left; no code generator registers
    a Poco type (U3).
