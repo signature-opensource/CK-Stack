@@ -1040,7 +1040,7 @@ feature driver or of a client feature) receives its configuration as a **model**
 of its section, read and validated for it, and described as a JSON Schema for the tools (the configurator shows it).
 Nothing reads a section by hand any more: an option takes its model or nothing (an `IConfiguration` parameter is an
 error), a feature driver and a client feature get their model, the parties expose theirs (U22). The package
-**CK.ConfigurationReader** (the new repository CK-ConfigurationModel, version line 0.0.0-0.uc) reads the models; its
+**CK.ConfigurationReader** (the new repository CK-ConfigurationReader, version line 0.0.0-0.uc) reads the models; its
 README describes every rule.
 
 **Detect:**
