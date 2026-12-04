@@ -1659,9 +1659,30 @@ with `Password=`); secrets in the user-secrets of a host (`UserSecretsId` in its
    }
    ```
 
-   `"$SECRET"` is the only key of its object; a name is made of segments separated by `:` made of letters, digits, `_`
-   and `-`. The connection strings of the "SqlServer" real object (U17) accept a handle too
-   (`"DefaultDatabaseConnectionString": { "$SECRET": "Db" }`, and the `ConnectionString` of its `"Databases"`).
+   `"$SECRET"` is the only key of its object, with its optional development default (below); a name is made of segments
+   separated by `:` made of letters, digits, `_` and `-`. The connection strings of the "SqlServer" real object (U17)
+   accept a handle too (`"DefaultDatabaseConnectionString": { "$SECRET": "Db" }`, and the `ConnectionString` of its
+   `"Databases"`).
+
+   A value that is a secret in production but known and risk-free in development (a public test secret, an
+   Integrated Security connection string) keeps it as the **development default** of its handle, `"$DEV_DEFAULT"`: a
+   fresh clone then runs without its `#Dev/Secrets.json`. From CK-Sample-AspNetAuth's `ckonf.json`:
+
+   ```jsonc
+   "SqlServer": {
+     "DefaultDatabaseConnectionString": {
+       "$SECRET": "Auth3:Database",
+       "$DEV_DEFAULT": "Server=.;Database=CKSampleAuth3;Integrated Security=True;TrustServerCertificate=true"
+     },
+     "$LOCK": { "DefaultDatabaseConnectionString": "Compile" },
+     ...
+   },
+   ...
+   "ClientSecret": { "$SECRET": "Duende:ClientSecret", "$DEV_DEFAULT": "secret" },
+   ```
+
+   It is in clear in a committed file: never a real secret. The configurator offers it as the fix of a secret written as
+   a plain value ("Make it the secret ... with its value as development default").
 2. Give the values, by name, as the configuration keys `Secrets:<Name>` of the host:
    - in development, in the `#Dev/Secrets.json` file at the root of the solution (`#Dev` is ignored by git), whose root is
      the content of the `Secrets` section, shared by the parties of the solution:
@@ -1709,12 +1730,21 @@ with `Password=`); secrets in the user-secrets of a host (`UserSecretsId` in its
   nothing were configured there), the missing optional names are logged. The deployment chooses it (a one-time
   enlistment ticket, U34; a feature activated by its secret); `ConfigurationSecret.IsHandlePath( path, out valuePath,
   out isOptional )` and `IsHandleKey` recognize both keys.
-- At build time, an invalid handle is an error; a plain value where a secret is declared is an information line (the
-  development configuration accepts it).
+- **A development default** (`"$DEV_DEFAULT"`) has the lowest priority: any source that gives the secret wins
+  (`#Dev/Secrets.json`, an environment variable, a folder of secrets, a vault). It is used where `#Dev/Secrets.json` is
+  read only: the development build (a secret of the Compile level burns it, with an information line; the build-time
+  reading of a real object, U21) and the development host (Development environment and a solution folder: the names
+  given by their default are logged). A deployment never uses it: the secret stays required and listed in its manifest,
+  the build of a deployment removes it from the `appsettings.json` it writes (the merge patch of an overlay keeps it
+  otherwise), and a value per deployment is written by writing the handle only. In the overlay of a deployment, a
+  `"$DEV_DEFAULT"` is a warning of the configurator (it is never used).
+- At build time, an invalid handle is an error (a `"$DEV_DEFAULT"` is a value beside a `"$SECRET"` or `"$SECRET?"`); a
+  plain value where a secret is declared is an information line (the development configuration accepts it).
 - The legacy SQL setup still writes the connection strings it uses in the generated code and its logs.
 
 **Check:** the build succeeds; the hosts' `appsettings.json` hold the handles; the host starts with the values in
-`#Dev/Secrets.json` and fails with the list of the missing names without them.
+`#Dev/Secrets.json` and fails with the list of the missing names without them (a handle with a development default
+starts with its default).
 
 ## U21. `GenContext.TryReadBuildConfiguration`: the whole model of a real object at build time
 
@@ -1724,9 +1754,10 @@ configurable real object (U15), with the values of the build: `GenContext.TryRea
 `TryReadConfiguration`, the Compile view). The model is validated and its secrets are resolved by the reading:
 - a burnt value (a `[Compile]` secret, or a value locked to `Compile` by a `"$LOCK"`) is the one that the builder burnt
   (already resolved: `#Dev/Secrets.json`, or the `CK_SECRETS_DIRECTORY` of the build of a deployment, U20);
-- a secret that is not burnt comes from the development secrets in a development build; in the build of a deployment it
-  is an error (its value belongs to the deployed host). A missing optional secret (`"$SECRET?"`) leaves its value
-  absent; a name with the placeholders of a fleet is an error.
+- a secret that is not burnt comes from the development secrets in a development build, or from the development
+  default of its handle (`"$DEV_DEFAULT"`, U20) when they don't have it; in the build of a deployment it is an error
+  (its value belongs to the deployed host). A missing optional secret (`"$SECRET?"`) without development default leaves
+  its value absent; a name with the placeholders of a fleet is an error.
 
 `GenContext.IsDeploymentBuild` says whether the run is the build of a deployment. The engine run receives them:
 `CKEngine.RunAsync( this EngineConfiguration configuration, IActivityMonitor monitor, AssemblyCache.Result? assemblies =
@@ -3214,8 +3245,8 @@ properties are declared `new`).
     its App references CK.Cris.DynamicConfiguration (and CK.AppIdentity.DynamicConfiguration), its builder the engine
     (U19).
 20. No secret value is left in a configuration file: a handle `{ "$SECRET": "<Name>" }`, its value in
-    `#Dev/Secrets.json` in development, `Secrets:<Name>` elsewhere; a secret property is a `ConfigurationSecretValue`
-    (U20).
+    `#Dev/Secrets.json` in development (or a known, risk-free `"$DEV_DEFAULT"`), `Secrets:<Name>` elsewhere; a secret
+    property is a `ConfigurationSecretValue` (U20).
 21. An engine that needs a secret at build time reads its real object with `GenContext.TryReadBuildConfiguration` (U21).
 22. No `"CK-AppIdentity"` key nor `"Parties"` is left (configuration files, user-secrets, environment variables, tests):
     the `"AppIdentity"` section keys its `"Remotes"` and its `"Tenants"`; no `ApplicationIdentityServiceConfiguration`,
