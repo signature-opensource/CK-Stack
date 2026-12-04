@@ -491,6 +491,12 @@ the host's `appsettings.json` (M14 of the cris-auth guide) is gone: migrate.
      (the database: U17) are root keys of the AppContext, shared by its Apps (U15);
    - the `Types` (with their `Kind`), `ExcludedTypes`, `Assemblies`, `DiscoverAssembliesFromPath`, `CompileOption`,
      `GenerateSourceFiles` of a `<BinPath>` become keys of the App (`"Types": [ { "Name": "...", "Kind": "IsScoped" } ]`).
+     An App can also select **packages**: `"*, Assembly"` in its `"Types"` is all the types of a Model assembly with the
+     Models it references (a root); in its `"ExcludedTypes"`, it cuts them (with the Models that only it brings). With at
+     least one package, the types of the App are the ones of its packages and of the assembly of its App project: a
+     Model that the App references and that no package brings is out (a warning), a package that the App doesn't
+     reference is an error. Without any, every Model that the App references is in. A pattern other than
+     `"*, Assembly"` is an error;
 
 4. **Trim the `CKSetup.xml`:** it may keep only the engine aspects that are not deduced yet and the global options. A
    `<BinPaths>` in it is an error; the `TypeScript`, `Globalization` and database aspects are deduced (remove them: U16,
@@ -1967,9 +1973,12 @@ see U7) or a test configuration (`c["Local:AllowFeatures"]`, `c["Parties:0:Allow
   option) off; a redundant `true` (on an opt-out one) or `false` (on an opt-in one) is a warning. A client feature is
   always opt-in: a client has it only when it declares it.
 - **The types drive:** a key that declares a feature, a client feature or an option of a feature's section (`true` or a
-  section) must name a member of the type set of its party (of its local party for a remote) or of its client. A
-  party or a client without `"Types"` has all the types of its App: only a restricted set (with `"Types"`) can make it
-  fail. It is a build error (the engine checks the projection of the party) and a start error; `false` is fine.
+  section) must name a member of the type set of its party (of its local party for a remote) or of its client. The
+  set of a local party is written with names only: its opt-out features that are not turned off, the opt-in features
+  that it or one of its remotes declares, and their options (a remote that declares a feature that its local party
+  turns off with `false` fails). A local party has no `"Types"` nor `"ExcludedTypes"` (a build error). A client without
+  `"Types"` has all the types of its App: only a restricted client (with `"Types"`) can make it fail. It is a build error
+  (the engine checks the projection of the party) and a start error; `false` is fine.
 - Declaring a client (`Local:PartyClient:X`) declares the "PartyClient" feature.
 
 **Check:** no `AllowFeatures` nor `DisallowFeatures` is left and the parties start without "names no feature" warnings.
