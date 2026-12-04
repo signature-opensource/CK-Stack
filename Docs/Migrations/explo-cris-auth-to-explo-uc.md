@@ -396,7 +396,8 @@ the host's `appsettings.json` (M14 of the cris-auth guide) is gone: migrate.
    the App is the host's `appsettings.json` (move it, with its comments) where the `"CK-AppIdentity"` section of the
    party becomes the `"AppIdentity"` section (its shape changes: U22), next to the other sections of the host
    (`Logging`, `CK-Monitoring`...); the features are declared by their key (U23). Plus the compile time keys below. From
-   CK-Sample-MultiBinPath (`Backs.Builder/ckonf.json`):
+   CK-Sample-MultiBinPath (`Backs.Builder/ckonf.json`, before the sample moved to a central configuration, U8: this file
+   is now generated from its root `ckonf.json`):
 
    ```jsonc
    {
@@ -489,14 +490,16 @@ the host's `appsettings.json` (M14 of the cris-auth guide) is gone: migrate.
    - `<Globalization ActiveCultures="fr, en" />` becomes the "Globalization" singleton of the App, a root key of the App:
      `"Globalization": { "ActiveCultures": "fr, en" }` (or an array of culture names, U16). The configurable real objects
      (the database: U17) are root keys of the AppContext, shared by its Apps (U15);
-   - the `Types` (with their `Kind`), `ExcludedTypes`, `Assemblies`, `DiscoverAssembliesFromPath`, `CompileOption`,
-     `GenerateSourceFiles` of a `<BinPath>` become keys of the App (`"Types": [ { "Name": "...", "Kind": "IsScoped" } ]`).
+   - the `Types` (with their `Kind`), `ExcludedTypes`, `CompileOption`, `GenerateSourceFiles` of a `<BinPath>` become
+     keys of the App (`"Types": [ { "Name": "...", "Kind": "IsScoped" } ]`). Its `Assemblies` and
+     `DiscoverAssembliesFromPath` are dropped: the assemblies of an App are the references of its App project (an
+     explicit `Assemblies` list becomes packages, `"*, Assembly"`, in its `"Types"`), and they are an error in an App.
      An App can also select **packages**: `"*, Assembly"` in its `"Types"` is all the types of a Model assembly with the
      Models it references (a root); in its `"ExcludedTypes"`, it cuts them (with the Models that only it brings). With at
      least one package, the types of the App are the ones of its packages and of the assembly of its App project: a
      Model that the App references and that no package brings is out (a warning), a package that the App doesn't
-     reference is an error. Without any, every Model that the App references is in. A pattern other than
-     `"*, Assembly"` is an error;
+     reference is an error. Without any, every Model that the App references is in (the playground), with the single
+     types of its `"Types"`. A pattern other than `"*, Assembly"` is an error;
 
 4. **Trim the `CKSetup.xml`:** it may keep only the engine aspects that are not deduced yet and the global options. A
    `<BinPaths>` in it is an error; the `TypeScript`, `Globalization` and database aspects are deduced (remove them: U16,
@@ -561,6 +564,11 @@ the host's `appsettings.json` (M14 of the cris-auth guide) is gone: migrate.
   invalid configuration fails the build), the keys and the App names are case insensitive (`Back1` and `back1` is a
   duplicate: an error), and an unknown key of the root is an error.
 - **The order of the Apps means nothing:** the engine receives them sorted by name.
+- **An App always discovers its folder:** a `<BinPath>` with single `Types`, no `Assemblies` and no
+  `DiscoverAssembliesFromPath="true"` registered only these types; as an App, it has every Model that it references
+  plus these types. `"Assemblies"` or `"DiscoverAssembliesFromPath"` in an App is an error ("The App '$Back' has
+  "DiscoverAssembliesFromPath": an App has no such key, its assemblies are the references of its App project and its
+  "Types" decide its set (remove it).").
 - **The builder needs no new package:** the engines that deduce the configuration are the ones the builders already
   reference (`CK.AppIdentity.Engine`, M30 of the cris-auth guide; `CK.TS.Angular.Engine` for the "NgApp" clients, that
   brings `CK.TypeScript.Engine` for the "TypeScript" ones; `CK.Globalization.Engine`), in their versions of the
@@ -569,7 +577,8 @@ the host's `appsettings.json` (M14 of the cris-auth guide) is gone: migrate.
 **Check:** the builder's log has "Reading '.../ckonf.json'." and "written from 'ckonf.json'"; the host's
 `appsettings.json` starts with the "Generated" line; the generated code (`$StObjGen`) and the `ck-gen` of the client
 applications are unchanged by the migration. CK-Sample-AspNetAuth (five builders, through its central configuration:
-U8), CK-Sample-MultiBinPath (two Apps in one builder), the samples of CK-Ng-Admin, CK-Ng-User-UserProfile,
+U8), CK-Sample-MultiBinPath (two Apps in one builder, a playground and a restricted one, through its central
+configuration), the samples of CK-Ng-Admin, CK-Ng-User-UserProfile,
 CK-Ng-Zorro-Contrib and CK-Observable-Domain are migrated this way.
 
 ## U8. The central configuration of a solution; the names of the Apps
@@ -670,8 +679,9 @@ sections (`Logging`, `CK-Monitoring`), or describe the two sides of a connection
   App in its templates is its party without `$` (`{Worker.Name}`).
 
 **Check:** the Builders are `{RootPath}/{Name}.Builder` and their `ckonf.json` start with the "Generated from" line;
-the build succeeds; the configurator shows the AppContexts. CK-Sample-AspNetAuth (five AppContexts, eight links) is
-migrated this way.
+the build succeeds; the configurator shows the AppContexts. CK-Sample-AspNetAuth (five AppContexts, eight links) and
+CK-Sample-MultiBinPath (one AppContext of two Apps, its Builder at the root: no `"RootPath"`; the whole domain as
+`"GlobalDomainPrefix"`: its projects keep their names, `Back1.App`) are migrated this way.
 
 ## U9. The deployments
 
@@ -830,8 +840,9 @@ version as its argument), and the assets of each deployment are part of the rele
    generated builder from their `//ck-package` line. A `//ck-package Name@Version` line is a comment
    for `dotnet` (nothing is restored for the script) and a package reference of the solution for CKli 0.61 or later:
    it orders the builds, is upgraded to the World's version, and a new version of the package triggers a build. A
-   listed package without its line is an error, so is a line without version. The App must discover its folder: an App
-   with `"Assemblies"` or `"Types"` can't receive packages (an error).
+   listed package without its line is an error, so is a line without version. The App must be a playground: the set
+   of an App restricted by a package of its `"Types"` (`"*, Assembly"`) is the closure of its packages, so it can't
+   receive packages (an error); single types don't restrict it.
 
 **Behavior:**
 - For each deployment and deployed AppContext, CK.AppDeployment copies its Builder and the hosts of its Apps (the files git
@@ -1022,9 +1033,8 @@ publishes a `WinExe` that opens its window.
 
 ## U13. The host sections: `[assembly: ConfigurationHostSection]`
 
-A root key of an App is known: a structural key of the App (`Name`, `Types`, `ExcludedTypes`, `Assemblies`,
-`DiscoverAssembliesFromPath`, `CompileOption`, `GenerateSourceFiles`, `AppProject`, `HostProject`, `InstanceCount`,
-`Instances`, `MaxInstanceCount`), the section of a configurable singleton (`AppIdentity` (U22), `Globalization`...: U15),
+A root key of an App is known: a structural key of the App (`Name`, `Types`, `ExcludedTypes`, `CompileOption`,
+`GenerateSourceFiles`, `AppProject`, `HostProject`, `InstanceCount`, `Instances`, `MaxInstanceCount`), the section of a configurable singleton (`AppIdentity` (U22), `Globalization`...: U15),
 or a **host section**: a section of the host's configuration that the code of a package reads by hand, declared by the
 assembly that reads it with `[assembly: ConfigurationHostSection( "Name" )]` (CK.Abstractions, namespace `CK.Core`). It
 is new: nothing breaks, but the configurator warns on an undeclared root key.
@@ -3214,8 +3224,8 @@ properties are declared `new`).
 5. No `ForceRun`, `CanSkipRun`, `OnSkippedRun`, `RunSkipped`, `RunStatus.Skipped` nor `allowSkippedRun` is left (U5).
 6. No `FluidAspectConfiguration` is left (U6).
 7. Every builder has a `ckonf.json` (its `"App"` or `"Apps"`, their `"AppIdentity"` section, the client applications with
-   their features), its `CKSetup.xml` has no `<BinPaths>` (or is gone), and the hosts' `appsettings.json` start with the
-   "Generated" line, committed (U7).
+   their features), no App has `"Assemblies"` nor `"DiscoverAssembliesFromPath"`, its `CKSetup.xml` has no `<BinPaths>`
+   (or is gone), and the hosts' `appsettings.json` start with the "Generated" line, committed (U7).
 8. A repository with a central `ckonf.json` lists every AppContext in its `"AppContexts"` (each Builder is
    `{RootPath}/{Name}.Builder`), the Builders' `ckonf.json` start with the "Generated from" line, and the App projects are
    named after the identity of their party (U8).
