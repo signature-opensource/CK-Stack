@@ -490,8 +490,10 @@ the host's `appsettings.json` (M14 of the cris-auth guide) is gone: migrate.
    - `<Globalization ActiveCultures="fr, en" />` becomes the "Globalization" singleton of the App, a root key of the App:
      `"Globalization": { "ActiveCultures": "fr, en" }` (or an array of culture names, U16). The configurable real objects
      (the database: U17) are root keys of the AppContext, shared by its Apps (U15);
-   - the `Types` (with their `Kind`), `ExcludedTypes`, `CompileOption`, `GenerateSourceFiles` of a `<BinPath>` become
-     keys of the App (`"Types": [ { "Name": "...", "Kind": "IsScoped" } ]`). Its `Assemblies` and
+   - the `Types`, `ExcludedTypes`, `CompileOption`, `GenerateSourceFiles` of a `<BinPath>` become keys of the App
+     (`"Types": [ "Some.Type, Some.Assembly" ]`). The `Kind` of a type is dropped: a type of the stack declares its kind
+     (the attributes and interfaces of CK.Abstractions), and an adapter package declares the kind of an external type
+     (`[assembly: AddType( typeof( X ), kind )]`). An object in the `"Types"` is an error. Its `Assemblies` and
      `DiscoverAssembliesFromPath` are dropped, and they are an error in an App. **The packages of an App are the
      references of its App project**: its heads (its `PackageReference`s and `ProjectReference`s) and what they bring.
      Every Model that they bring is in its set. An explicit `Assemblies` list becomes references of the App project.
