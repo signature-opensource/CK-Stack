@@ -387,9 +387,10 @@ the host's `appsettings.json` (M14 of the cris-auth guide) is gone: migrate.
 1. **Create `ckonf.json` in the builder project.** The builder is named after its AppContext: "Front.Builder" manages
    the AppContext "Front" (a central configuration keys the AppContexts by this name: U8). Its single App,
    `"App": { ... }`, is its party: "$Front" (the name of an App is its party name; `"Name"` departs from it). An
-   AppContext of several Apps (sharing their configurable real objects: one database) lists them,
-   `"Apps": [ { "Name": "$Back1", ... }, { "Name": "$Back2", ... } ]` (CK-Sample-MultiBinPath); `"App"` and `"Apps"`
-   together are an error, the names are unique. The projects of an App are named after it without the `$`: the App
+   AppContext of several Apps (sharing their configurable real objects: one database) keys them by their name,
+   `"Apps": { "$Back1": { ... }, "$Back2": { ... } }` (CK-Sample-MultiBinPath; an App of `"Apps"` has no `"Name"`, so a
+   deployment overlay changes one App and keeps the others); `"App"` and `"Apps"` together are an error, the names are
+   unique. The projects of an App are named after it without the `$`: the App
    "$Front" is the "../Front.App" project (its bin folder is the builder's: `bin/{Configuration}/{TargetFramework}`; its
    engine BinPath is "Front") and the "../Front.Host" project. `"AppProject"` and `"HostProject"` (relative to the
    `ckonf.json` folder) depart from this convention; a path that leaves the solution's folder is an error. The content of
@@ -404,10 +405,9 @@ the host's `appsettings.json` (M14 of the cris-auth guide) is gone: migrate.
      // The configurable real objects of the AppContext are its root keys, by their name: its database ("SqlServer", set up by the build, shared by the two
      // Apps); its section is projected at the same root key in the hosts' appsettings.json ("SqlServer").
      "SqlServer": { "DefaultDatabaseConnectionString": "Data Source=.;Initial Catalog=MultiBinPathDB;Integrated Security=True;TrustServerCertificate=True" },
-     "Apps": [
+     "Apps": {
        // A basic configuration with all its defaults.
-       {
-         "Name": "$Back1",
+       "$Back1": {
          "AppIdentity": {
            "FullName": "Sample/MultiBinPath/$Back1/#Dev",
            // A web server: the "HttpEndpoint" feature (CK.AppIdentity.HttpEndpoint) starts the web application of its endpoint.
@@ -424,8 +424,7 @@ the host's `appsettings.json` (M14 of the cris-auth guide) is gone: migrate.
            "Console": true
          }
        },
-       {
-         "Name": "$Back2",
+       "$Back2": {
          ...
    ```
 
@@ -642,8 +641,8 @@ sections (`Logging`, `CK-Monitoring`), or describe the two sides of a connection
      entry of an AppContext is the content of its Builder's `ckonf.json` (U7: the sections of its configurable real
      objects, `"App"` or `"Apps"`) without what the other keys give.
    - **The name of an App is its party name:** the single App of an AppContext is the AppContext name with a `$` before
-     its last segment (`"Front"`: `"$Front"`, `"CK.Ng.Admin.Sample"`: `"CK.Ng.Admin.$Sample"`); an explicit `"Name"`
-     has its `$` (`"$Back1"`), possibly after the segments of its domain relative to the `"Domain"`
+     its last segment (`"Front"`: `"$Front"`, `"CK.Ng.Admin.Sample"`: `"CK.Ng.Admin.$Sample"`); an explicit name (its
+     `"Name"`, or its key in `"Apps"`) has its `$` (`"$Back1"`), possibly after the segments of its domain relative to the `"Domain"`
      (`"Customers.$Acme"`: the party `$Acme` of `{Domain}/Customers`).
    - **`"Domain"`** (and `"Environment"`, `#Dev` by default) gives the `AppIdentity:FullName` of each App that doesn't
      write it: `{Domain}/{Party}/{Environment}`.
