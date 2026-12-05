@@ -1,10 +1,10 @@
 <CK MinCKliVersion="0.26.0" LockPrefix="refs/ckli-locks">
   <Plugins CompileMode="Release">
     <BranchModel Root="stable">
-      <Explo Name="explo/linux" Link="Full" Parent="stable" />
       <Explo Name="explo/uc" Link="Full" Parent="stable">
         <Explo Name="explo/uc-fixes" Link="Full" />
         <Explo Name="explo/ucc" Link="Full" />
+        <Explo Name="explo/uc-linux" Link="Full" />
       </Explo>
     </BranchModel>
     <VersionTag AutoFixRemovableTag="true">
