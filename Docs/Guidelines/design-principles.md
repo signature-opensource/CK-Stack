@@ -60,6 +60,25 @@ The case: the App builder model was split between CK.Engine and CK.AppBuilder, a
 CK.AppBuilder (and to CK.AppBuilder.Tests). Moving the model to CK.Engine.Configuration, in another repository, would
 have needed a friend assembly across repositories: the model is now one project, with a public contract.
 
+## A transformation is a CK-Transform language
+
+**Code that edits a text format (a configuration file, a project file, a markdown document, a source file) uses the
+format's language of [CK-Transform](https://github.com/signature-opensource/CK-Transform/blob/stable/README.md)**,
+never regular expressions or string splicing of its own. A format without a language gets one, in CK-Transform: this
+stands for any format (JSON, XML, markdown) and any programming language (TypeScript, C#). A CK-Transform language
+parses the text into tokens with their trivias: an edit keeps the comments and the layout of what it doesn't touch,
+and the rules of the layout (where an item goes, its comma, its indentation) are written once for every consumer.
+
+The case: the configurator edits the `ckonf.json` of a solution, a JSONC document that people also write by hand. Its
+App commands add and remove the entries of the `"Types"` and `"ExcludedTypes"` arrays. These edits are generic: they
+went into the JSON language of CK-Transform (`JsonCodeEditorExtensions.AddJsonArrayItem`,
+`JsonCodeEditorExtensions.RemoveJsonArrayItem`, next to its property edits), not into the configurator. Rewriting the
+whole array would have lost the comments of its items, and a local editor would have duplicated the layout rules.
+
+- **A generic edit goes into the language**, with its tests; the consumer keeps only what is specific to it (which
+  entries to add or remove).
+- **A missing language or edit is a change of CK-Transform**, made first: no workaround in the consumer meanwhile.
+
 ## Derive, don't store
 
 **A value that can be computed from another one is computed, never stored or configured a second time.** Two copies of
