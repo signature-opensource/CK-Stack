@@ -499,7 +499,8 @@ the host's `appsettings.json` (M14 of the cris-auth guide) is gone: migrate.
      Keep only the heads: a reference that another one brings is redundant, and the configurator offers to optimize it
      out. The `"Types"` of an App has single types only: a package (`"*, Assembly"`) or a pattern there is an error, and
      the configurator's fix makes the package a reference. In its `"ExcludedTypes"`, `"*, Assembly"` cuts a Model
-     assembly, with the Models that only it brings; a pattern other than `"*, Assembly"` is an error there;
+     assembly, with the Models that only it brings; excluding a head that nothing else brings is a warning (remove its
+     reference instead); a pattern other than `"*, Assembly"` is an error there;
 
 4. **Trim the `CKSetup.xml`:** it may keep only the engine aspects that are not deduced yet and the global options. A
    `<BinPaths>` in it is an error; the `TypeScript`, `Globalization` and database aspects are deduced (remove them: U16,
