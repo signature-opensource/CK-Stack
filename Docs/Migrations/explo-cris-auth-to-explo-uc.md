@@ -28,7 +28,7 @@ the repository wants the capability.
 | [U5](#u5-the-engine-run-is-never-skipped-the-legacy-aspects-are-created-in-the-run) | The engine run is never skipped (`ForceRun`, `CanSkipRun`, `RunStatus.Skipped` are gone); the legacy aspects are created in the run | Yes (the code that names them) |
 | [U6](#u6-the-fluid-aspect-is-gone) | The Fluid aspect is gone: the engine of a template package checks its templates | Yes (the builders and tests that configure it) |
 | [U7](#u7-the-builders-configuration-ckonfjson-the-hosts-appsettingsjson-are-projections) | The builder's configuration is `ckonf.json` (its App or Apps, their party, the client applications); the hosts' `appsettings.json` are generated | **Yes** (the builders, the hosts' configuration) |
-| [U8](#u8-the-central-configuration-of-a-solution-the-names-of-the-apps) | The central configuration of a solution (`"AppContexts"`, the links); the name of an App is its party name | No (optional); the projects of a central configuration are named after their party |
+| [U8](#u8-the-central-configuration-of-a-solution-the-names-of-the-apps) | The central configuration of a solution (`"AppContexts"`, the remotes that are Apps); the name of an App is its party name | No (optional); the projects of a central configuration are named after their party |
 | [U9](#u9-the-deployments) | The deployments: the overlays of `Deployment/`, the values per deployment | No (new) |
 | [U10](#u10-the-assets-of-the-deployments) | The assets of the deployments: `Deployment/GenerateAssets.cs`, one published host per deployed App | No (new) |
 | [U11](#u11-the-architecturemd-of-a-host) | The `architecture.md` of a host; `appsettings.json` has the run time keys only | Yes (a `"ProjectCompileKeys"` key; commit the generated files) |
@@ -593,12 +593,13 @@ CK-Ng-Zorro-Contrib and CK-Observable-Domain are migrated this way.
 
 A solution of several AppContexts (several parties) can describe them once: a `ckonf.json` at the root of the
 repository (its git root, next to `#Dev`). Each Builder then generates its own `ckonf.json` from its AppContext before
-reading it: the domain, the defaults shared by the Apps and the links between the parties are written once. It is
+reading it: the domain and the defaults shared by the Apps are written once, and a remote that is an App of the solution
+is checked and completed. It is
 optional: a repository without it is unchanged. With it, the name of an App is its party name and its projects carry the
 domain of the solution.
 
 **Detect:** a repository with several "XXX.Builder" projects whose `ckonf.json` repeat the same domain, the same host
-sections (`Logging`, `CK-Monitoring`), or describe the two sides of a connection in their `Remotes`.
+sections (`Logging`, `CK-Monitoring`), or whose `Remotes` name the parties of each other.
 
 **Do:**
 1. **Create the `ckonf.json` at the root of the repository** (from CK-Sample-AspNetAuth, shortened):
@@ -620,19 +621,28 @@ sections (`Logging`, `CK-Monitoring`), or describe the two sides of a connection
          "App": {
            "AppIdentity": {
              "Defaults": { "Transport": { "ListeningAddress": { "tcp": "127.0.0.1:37300" } } },
-             "Local": { "AuthCenter": { ... } }
+             "Local": { "AuthCenter": { ... } },
+             "Remotes": {
+               "Front": { "AuthCenterRemote": true, "KeyManagement": { "AutoTrustKey": "Once" } },
+               "Worker": { "KeyManagement": { "AutoTrustKey": "Never" } }
+             }
            }
          }
        },
-       "Front": { "RootPath": "Front", "App": { "AppIdentity": { "Local": { "HttpEndpoint": { "Urls": "http://localhost:5300" } } } } },
-       "Worker": { "RootPath": "Worker", "App": {} }
-     },
-     "Links": [
-       { "From": "$Front", "To": "$Auth3", "Link": { "AuthCenterRemote": true, "Address": "tcp:127.0.0.1:37300", "KeyManagement": { "AutoTrustKey": "Once" } } },
-       { "From": "$Worker", "To": "$Auth3", "Link": { "Address": "tcp:127.0.0.1:37300", "KeyManagement": { "AutoTrustKey": "Once" } } },
-       { "From": "$Auth3", "To": "$Front", "Link": { "AuthCenterRemote": true, "KeyManagement": { "AutoTrustKey": "Once" } } },
-       { "From": "$Auth3", "To": "$Worker", "Link": { "KeyManagement": { "AutoTrustKey": "Never" } } }
-     ]
+       "Front": {
+         "RootPath": "Front",
+         "App": {
+           "AppIdentity": {
+             "Local": { "HttpEndpoint": { "Urls": "http://localhost:5300" } },
+             "Remotes": { "Auth3": { "AuthCenterRemote": true, "Address": "tcp:127.0.0.1:37300", "KeyManagement": { "AutoTrustKey": "Once" } } }
+           }
+         }
+       },
+       "Worker": {
+         "RootPath": "Worker",
+         "App": { "AppIdentity": { "Remotes": { "Auth3": { "Address": "tcp:127.0.0.1:37300", "KeyManagement": { "AutoTrustKey": "Once" } } } } }
+       }
+     }
    }
    ```
 
@@ -655,10 +665,18 @@ sections (`Logging`, `CK-Monitoring`), or describe the two sides of a connection
      BinPath of an App is named after its `.App` project (`Auth3.Front`). Without `"Domain"`, the projects are named
      after the App alone (`Front.App`).
    - **`"Defaults": { "App": { ... } }`** is merged in each App: an App's own value wins, the objects are merged.
-   - **`"Links"`:** a link is the remote entry that `From` has for `To`: `"Link"` is the content of the entry
-     `"AppIdentity:Remotes:<To>"` of `From` (keyed by the party name of `To` without its `$`: U22). Each side of a
-     connection is a link of its own; a link without its reverse is valid. A remote outside the solution stays in the
-     `"Remotes"` of its App; a remote both linked and in the `"Remotes"` of the App is an error.
+   - **A remote is written in the `"AppIdentity:Remotes"` of its App** (or of a tenant domain of the App), keyed by its
+     party name without its `$` (U22). Each side of a connection is a remote of its own; a remote without its reverse is
+     valid. **A remote whose party name is the one of an App of the solution is that App** (its party name: its key with
+     `$`, its `"PartyName"` or the party of its `"FullName"`; a fleet by its pattern, U33), unless it writes another
+     domain (`"DomainName"`, the domain of its `"FullName"`): then it is another party (an external party, a party
+     outside the solution). For a remote that is an App, the build:
+     - writes the domain of the App in the entry when it is not the one of the level of the remote (a remote is in the
+       domain of its level unless it writes it: the remote `"Acme"` of an App of `Sample` is the App `Customers.$Acme`,
+       in `Sample/Customers`);
+     - copies the size of a fleet in it (U33);
+     - refuses a remote that names its own App (an App is not a remote of its own parties), and a remote that is an App
+       in the central `"Defaults": { "App" }` (every App would have it, the App itself included).
 2. **Move the comments into it.**
 3. **Rename the Builders and the projects** in the `"RootPath"` of their AppContext: the Builder is
    `{RootPath}/{Name}.Builder` (named after its AppContext, not after an App), the `.App` and `.Host` projects follow the
@@ -679,15 +697,15 @@ sections (`Logging`, `CK-Monitoring`), or describe the two sides of a connection
 - **Every Builder of the repository manages an AppContext of `"AppContexts"`:** otherwise its build fails ("The
   Builder ... manages no AppContext of the central configuration").
 - **The names of the Apps are unique in the solution;** a root key that no package handles is an error (`Environment`
-  and `Links` are handled by CK.AppIdentity.Engine, `Domain` and `GlobalDomainPrefix` are the central configuration's).
-  The keys of a link are checked by the Builder of `From`, like the `Remotes` it validates.
+  is handled by CK.AppIdentity.Engine, `Domain` and `GlobalDomainPrefix` are the central configuration's). The keys of
+  a remote are checked by the Builder of its App, like the rest of its party.
 - An App whose explicit `FullName` (or `PartyName`) is not its party in its domain is an error. A project that doesn't
   follow the convention fails the build ("The project folder ... of the App ... doesn't exist (by convention: ...)"). A
   fleet's name is its party without the placeholder (`"$Worker"` for `$Worker-{Name}`); the placeholder of the fleet
   App in its templates is its party without `$` (`{Worker.Name}`).
 
 **Check:** the Builders are `{RootPath}/{Name}.Builder` and their `ckonf.json` start with the "Generated from" line;
-the build succeeds; the configurator shows the AppContexts. CK-Sample-AspNetAuth (five AppContexts, eight links) and
+the build succeeds; the configurator shows the AppContexts. CK-Sample-AspNetAuth (five AppContexts, eight remotes that are Apps) and
 CK-Sample-MultiBinPath (one AppContext of two Apps, its Builder at the root: no `"RootPath"`; the whole domain as
 `"GlobalDomainPrefix"`: its projects keep their names, `Back1.App`) are migrated this way.
 
@@ -727,12 +745,12 @@ a copy of the `ckonf.json`).
              "Local": {
                "HttpEndpoint": { "Urls": "http://*:5300" },
                "KeyManagement": { "EnlistTicket": { "$SECRET?": "Enlist:Front" } }
-             }
+             },
+             "Remotes": { "Auth3": { "Address": "tcp:auth3.sample.example.com:37300", "KeyManagement": { "AutoTrustKey": "Never" } } }
            }
          }
        }
-     },
-     "Links": [ ... ]
+     }
    }
    ```
 
@@ -745,10 +763,9 @@ a copy of the `ckonf.json`).
 
    ```jsonc
    "App": {
-     "$PER_DEPLOYMENT": [ "Demo", "AppIdentity:Local:MailSender", "AppIdentity:Local:AuthCenter:Passkey:RpId" ],
+     "$PER_DEPLOYMENT": [ "Demo", "AppIdentity:Local:MailSender", "AppIdentity:Local:AuthCenter:Passkey:RpId", "AppIdentity:Remotes:*:KeyManagement:AutoTrustKey" ],
      ...
    },
-   "$PER_DEPLOYMENT": [ "Links:[*]:Link:KeyManagement:AutoTrustKey" ],
    ```
 
    The packages declare theirs with `[ConfigurationPerDeployment]` on a property of their model (the `Urls` of the
@@ -759,9 +776,8 @@ a copy of the `ckonf.json`).
    public IReadOnlyList<string>? Urls { get; init; }
    ```
 
-   The `ListeningAddress` of the Transport and the `Address` of a remote are declared this way, the address of a link
-   by the AppIdentity engine (`[assembly: CentralConfigurationKey( "Links", PerDeployment = ["[*]:Link:Address"] )]`),
-   the size of a fleet by the App builder; `AppConfiguration.AddPerDeploymentKey( path )` declares one for a reader of
+   The `ListeningAddress` of the Transport and the `Address` of a remote are declared this way, the size of a fleet by
+   the App builder; `AppConfiguration.AddPerDeploymentKey( path )` declares one for a reader of
    its own.
 3. **Commit the `ckonf.merged.json`** that the builders write next to each overlay (a build impact of the first build:
    `ckli build --build-impacts commit`).
@@ -871,7 +887,8 @@ version as its argument), and the assets of each deployment are part of the rele
   original `.App` project and the added packages, the generated builder and host reference it instead of the original
   (`CentralDeployment.GetAppProjectFolder`). What an added package does is its own: its types, its aspects, its
   `buildTransitive` MSBuild files.
-- The remote templates of the links to a fleet follow its size (copied from the same merged configuration).
+- The remote templates of a fleet (the remotes that are the fleet App) follow its size (copied from the same merged
+  configuration).
 - A secret handle of a fleet App may use its placeholders (`{ "$SECRET": "Worker:{Name}:Key" }`: a secret per
   instance, resolved with the instance at start): the build checks the name of each instance, the manifest lists the
   names of each instance (`"Secrets"` of each configured one). A secret that the build itself needs has no placeholder.
@@ -1515,7 +1532,7 @@ public sealed class NgAppConfiguration : IConfigurationModel
 The configuration can only lower a level, with a `"$LOCK"`. It is new: nothing to migrate, but a project that wants a
 value fixed by its build uses it.
 
-**Detect:** an Opened remote template (`"MaxInstanceCount"` on an entry of `"AppIdentity:Remotes"`, or a link to an
+**Detect:** an Opened remote template (`"MaxInstanceCount"` on an entry of `"AppIdentity:Remotes"`, or a remote that is an
 Opened fleet) whose `"KeyManagement": { "AutoTrustKey" }` is not `"Never"`; an `IAppBuilderContributor` of your own that
 reads a section of the hosts' configuration at start, or projects a value (`AppConfiguration.ProjectValue`).
 
@@ -2690,10 +2707,10 @@ differ only by a name, a port or a path.
    Its party name must use `{Name}` or `{Index}` (a build error otherwise): with a central configuration, its derived
    `FullName` is `{Domain}/${App}-{Name}/{Environment}` (`$Worker-1`, `$Worker-2`); without it, write it
    (`"FullName": "Sample/$Worker-{Name}/#Dev"`). Template what the instances must not share (ports, paths).
-2. **The links of the central configuration name a fleet by its pattern:** `{ "From": "$Worker-{Name}", "To": "$Auth3" }`
-   is a remote of every instance; `{ "From": "$Auth3", "To": "$Worker-{Name}" }` is a remote template on Auth3, the
-   entry `"Worker-{Name}"` of its `"Remotes"` (the fleet's `"InstanceCount"` copied in it): one remote per instance, its
-   values can use the placeholders (`"Address": "tcp:10.0.0.1:{37300+Index}"`).
+2. **In the central configuration, a remote names a fleet by its pattern** (U8): the remote `"Auth3"` of the fleet App
+   is a remote of every instance; the remote `"Worker-{Name}"` of Auth3 is the fleet, a remote template (the fleet's
+   `"InstanceCount"` or `"Instances"` copied in it: writing them is an error): one remote per instance, its values can
+   use the placeholders (`"Address": "tcp:10.0.0.1:{37300+Index}"`).
 3. **A template entry of `"Remotes"` or of `"Tenants"`** (with or without a central configuration) is a remote or a
    tenant domain per instance. Its key is the party name of its instances, with its placeholders:
    `"Tenants": { "Shop-{Name}": { "Instances": [ "Paris", "Lyon" ] } }` (`RemotePartyTemplate`, `TenantDomainTemplate`,
@@ -2716,8 +2733,8 @@ differ only by a name, a port or a path.
    `"MaxInstanceCount"` bounds the instances, the configured ones included (`"InstanceCount": 0` is then valid). The
    dynamic instances come after the configured ones and are named by their index (`$Worker-3`, `$Worker-4`): a
    configured name in `"Instances"` can't start with a digit. A dynamic instance is started by hand
-   (`dotnet run -- --Instance=3`). The link to the fleet copies `"MaxInstanceCount"` in the remote template of the
-   other side; without a central configuration, write it in the entry of `"Remotes"`.
+   (`dotnet run -- --Instance=3`). A remote that is the fleet receives its `"MaxInstanceCount"` (a remote template);
+   without a central configuration, write it in the entry of `"Remotes"`.
 6. **An Opened tenant template holds run-time tenant domains** (from CK-Sample-AspNetAuth, Worker2 in its central
    `ckonf.json`):
 
@@ -2734,8 +2751,8 @@ differ only by a name, a port or a path.
    The application creates, moves and removes them (`IApplicationIdentityService.AddTenantInstanceAsync( monitor,
    template, "Acme" )`, `SetTenantIndexAsync`, `RemoveTenantInstanceAsync`; `TenantTemplates`, `UnloadedTenants`), or an
    operator does it on the tenants page (CK.Ng.AppIdentity.Tenants of CK-Ng-Admin on the page's App, CK.AppIdentity.Tenants
-   of CK-AppIdentity-Transport on the page's App and on the App of the template; both Apps are linked to the
-   AuthCenter: the page's App needs no link with the App of the template).
+   of CK-AppIdentity-Transport on the page's App and on the App of the template; both Apps have the
+   AuthCenter as a remote: the page's App needs no remote for the App of the template).
 7. **A feature driver that keeps secrets in the private store of a party** deletes them when a run-time tenant is
    removed: it overrides `ApplicationIdentityFeatureDriver.ForgetLocalPartyAsync( monitor, fullName, localStore )`
    (CK.AppIdentity). **A custom `ICoreKeyStore`** (CK.AppIdentity.KeyManagement) implements `DeleteAllKeys( monitor,
@@ -2812,8 +2829,8 @@ enlist under the expected name. It is new.
    ```
 
    The operator gives `Secrets__Enlist__Worker2=ckt1....` (or the vault's `Secrets:Enlist:Worker2`) at the first start.
-3. In a deployment where no key is trusted on first use (`"AutoTrustKey": "Never"`), every party linked to the
-   Authentication Center takes a ticket this way, the party that hosts the approval page included. Its ticket comes
+3. In a deployment where no key is trusted on first use (`"AutoTrustKey": "Never"`), every party that has the
+   Authentication Center as a remote takes a ticket this way, the party that hosts the approval page included. Its ticket comes
    first: it is opened with `ckey ticket open <FullName>` on the center's machine (the page isn't running yet); the next
    ones are opened on the page. The ticket replaces the anchors of the parties: the center trusts the key that proves
    it, and the party anchors the center from it.
@@ -2833,8 +2850,8 @@ ticket is listed as used.
 
 ## U35. The routes are gone: a System is a star around its Authentication Center
 
-The parties announce no routes any more. Every party that designates an Authentication Center is linked
-to it; a command for a party that is not a remote goes through the center (the hub, `IPartyRelay`): at most
+The parties announce no routes any more. Every party that designates an Authentication Center has it as a
+remote; a command for a party that is not a remote goes through the center (the hub, `IPartyRelay`): at most
 [party, center, target]. What a route carried is a fact read where it is needed: the approval page is the client
 application with the `"Enlistment"` fact (`[PartyClientFact( "Enlistment", ... )]`), the center reads it from the
 descriptions of its remotes and states its URL (`EnlistmentUrlStatement`); the pending approvals and the instances are
