@@ -151,9 +151,6 @@
     <Repository Url="https://github.com/signature-opensource/CK-DB-User-UserPassword">
       <VersionTag InfVersion="29.0.0-0" />
     </Repository>
-    <Repository Url="https://github.com/signature-opensource/CK-DB-Facebook">
-      <VersionTag InfVersion="16.0.0-0" />
-    </Repository>
     <Repository Url="https://github.com/signature-opensource/CK-DB-WeakActor">
       <VersionTag InfVersion="1.0.0-0" />
     </Repository>
