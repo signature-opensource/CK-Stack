@@ -14,7 +14,6 @@ trim_trailing_whitespace = true
 
 [*.{cs,js,ts,sql,tql}]
 indent_size = 4
-end_of_line = crlf
 
 [*.cs]
 csharp_space_between_method_call_parameter_list_parentheses = true
