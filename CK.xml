@@ -178,9 +178,6 @@
     <Repository Url="https://github.com/signature-opensource/CK-DB-Globalization">
       <VersionTag InfVersion="1.0.0-0" />
     </Repository>
-    <Repository Url="https://github.com/signature-opensource/CK-DB-AspNet-Auth">
-      <VersionTag InfVersion="32.0.0-0" />
-    </Repository>
     <Repository Url="https://github.com/signature-opensource/CK-DB-UserInvitation">
       <VersionTag InfVersion="1.0.0-0" />
     </Repository>
