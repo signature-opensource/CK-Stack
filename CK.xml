@@ -261,9 +261,6 @@
     <Repository Url="https://github.com/signature-opensource/CK-UserManagement">
       <VersionTag InfVersion="1.0.0-0" />
     </Repository>
-    <Repository Url="https://github.com/signature-opensource/CK-AspNet-ActorChannel">
-      <VersionTag InfVersion="1.0.0-0" />
-    </Repository>
     <Repository Url="https://github.com/signature-opensource/CK-Transform" />
     <Repository Url="https://github.com/signature-opensource/CK-TS-Angular" />
     <Repository Url="https://github.com/signature-opensource/CK-TS-AspNet" />
