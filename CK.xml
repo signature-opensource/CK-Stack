@@ -112,9 +112,6 @@
     <Repository Url="https://github.com/signature-opensource/CK-DB-User-PreferredCulture">
       <VersionTag InfVersion="1.0.0-0" />
     </Repository>
-    <Repository Url="https://github.com/signature-opensource/CK-DB-GitHub">
-      <VersionTag InfVersion="16.0.0-0" />
-    </Repository>
     <Repository Url="https://github.com/signature-opensource/CK-DB-GitLab">
       <VersionTag InfVersion="16.0.0-0" />
     </Repository>
