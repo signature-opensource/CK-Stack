@@ -1,9 +1,7 @@
 <CK MinCKliVersion="0.26.0" LockPrefix="refs/ckli-locks">
   <Plugins CompileMode="Release">
     <BranchModel Root="stable">
-      <Explo Name="explo/uc" Link="Full" Parent="stable">
-        <Explo Name="explo/uc-fixes" Link="Full" />
-      </Explo>
+      <Explo Name="explo/uc-fixes" Link="Full" Parent="stable" />
     </BranchModel>
     <VersionTag AutoFixRemovableTag="true">
       <Packages>
@@ -114,12 +112,6 @@
     <Repository Url="https://github.com/signature-opensource/CK-DB-User-PreferredCulture">
       <VersionTag InfVersion="1.0.0-0" />
     </Repository>
-    <Repository Url="https://github.com/signature-opensource/CK-DB-GitHub">
-      <VersionTag InfVersion="16.0.0-0" />
-    </Repository>
-    <Repository Url="https://github.com/signature-opensource/CK-DB-GitLab">
-      <VersionTag InfVersion="16.0.0-0" />
-    </Repository>
     <Repository Url="https://github.com/signature-opensource/CK-DB-Workspace">
       <VersionTag InfVersion="16.0.0-0" />
     </Repository>
@@ -153,14 +145,8 @@
     <Repository Url="https://github.com/signature-opensource/CK-DB-User-UserPassword">
       <VersionTag InfVersion="29.0.0-0" />
     </Repository>
-    <Repository Url="https://github.com/signature-opensource/CK-DB-Facebook">
-      <VersionTag InfVersion="16.0.0-0" />
-    </Repository>
     <Repository Url="https://github.com/signature-opensource/CK-DB-WeakActor">
       <VersionTag InfVersion="1.0.0-0" />
-    </Repository>
-    <Repository Url="https://github.com/signature-opensource/CK-DB-Twitter">
-      <VersionTag InfVersion="16.0.0-0" />
     </Repository>
     <Repository Url="https://github.com/signature-opensource/CK-DB-WebPage">
       <VersionTag InfVersion="1.0.0-0" />
@@ -276,9 +262,6 @@
       <VersionTag InfVersion="1.0.0-0" />
     </Repository>
     <Repository Url="https://github.com/signature-opensource/CK-UserManagement">
-      <VersionTag InfVersion="1.0.0-0" />
-    </Repository>
-    <Repository Url="https://github.com/signature-opensource/CK-AspNet-ActorChannel">
       <VersionTag InfVersion="1.0.0-0" />
     </Repository>
     <Repository Url="https://github.com/signature-opensource/CK-Transform" />

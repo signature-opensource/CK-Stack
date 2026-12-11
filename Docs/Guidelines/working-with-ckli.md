@@ -54,10 +54,18 @@ Rules for building and testing the repositories of this stack with ckli. They ap
   BranchModel plugin makes the root branch of the branch model (`stable`) the default branch, pushed at once, and
   creates `dev/stable`, checked out. If the command fails, the remote repository is deleted.
 - **An existing repository: `ckli repo add <url>`**, the same way, without creating the remote.
-- **Removing a repository from the World: `ckli repo remove <name>`** deletes its folder, without checking for unpushed
-  work: push its branches first (with `ckli push` while it is still in the World). If the folder can't be deleted (a
-  process holds it), the World definition is changed but the Stack is not committed: free the folder, delete it, and
-  commit `CK.xml`.
+- **Removing a repository from the World: `ckli repo remove <name>`** deletes its folder, so it checks first:
+  - **A dirty working folder is refused:** commit or discard the changes first.
+  - **Its branches are pushed first** (what `ckli push` pushes for it); a failed pull or push removes nothing.
+    `--no-push` skips this and knowingly drops the unpushed commits.
+  - **Every package it published must be dead**, CI versions and tombstones included: deprecated, expired, and
+    cleaned from the feeds. A consumer may still need a fix of an alive version, which can't be built once the
+    repository is gone. The refusal lists the alive versions and what to do: retire the projects and publish the
+    tombstones (the current version can't be deprecated otherwise), deprecate the versions
+    (`ckli package deprecate <package>`, `ckli version deprecate <version>`), wait for the expiration or expire them
+    now (`--allow-update --immediate`), and clean the expired ones (`ckli version cleanup`).
+    `--allow-alive-versions` removes anyway.
+  - A failure (the folder held by a process, for instance) leaves the World unchanged.
 - **The World definition is not per branch.** `CK.xml` (the default World definition of the Stack) lists the
   repositories of every branch: adding a repository adds it to all the branches, removing one removes it from all of
   them (`stable` included). So a repository that a branch empties (its projects moved elsewhere on `explo/xxx`) is

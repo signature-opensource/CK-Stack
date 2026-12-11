@@ -47,6 +47,12 @@ depends on it, directly or through other packages, with an error that names the 
 The previous versions stay on the feeds: a consumer that doesn't upgrade is not affected. The tombstone reaches only
 the consumers that move to it, directly or because one of their dependencies requires it.
 
+Once the tombstones are published, the previous versions can be ended: `ckli package deprecate <package> --days <n>`
+deprecates every published version of the package (the tombstone version can be deprecated too: it is the only
+package of a current version that can). At the expiration, `ckli version cleanup` (or the next `ckli publish --regular`)
+deletes them from the feeds. `ckli package info <package>` shows where each version stands. A repository whose
+packages are all retired can then be removed (`ckli repo remove`, see [Working with CKli](working-with-ckli.md)).
+
 `ckli project retire <projects> [--replacement <package or README url>] [--reason <text>]` writes the tombstones
 described below: a tombstone always says what to do, so one of `--replacement` and `--reason` is required.
 `--with-tests` deletes the `X.Tests` project of each retired `X`, `--dry-run` displays the plan.
