@@ -2,7 +2,6 @@
   <Plugins CompileMode="Release">
     <BranchModel Root="stable">
       <Explo Name="explo/uc-fixes" Link="Full" Parent="stable" />
-      <Explo Name="explo/configurator" Link="Full" Parent="stable" />
     </BranchModel>
     <VersionTag AutoFixRemovableTag="true">
       <Packages>
