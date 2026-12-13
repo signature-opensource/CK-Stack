@@ -36,9 +36,6 @@
     ],
     "explo/uc-linux": [
       "2026.12.7-0.uc-linux"
-    ],
-    "explo/ucc-ci": [
-      "2026.12.4-0.ucc.0.ci.0"
     ]
   },
   "Deprecated": {
