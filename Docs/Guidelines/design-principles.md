@@ -69,7 +69,7 @@ stands for any format (JSON, XML, markdown) and any programming language (TypeSc
 parses the text into tokens with their trivias: an edit keeps the comments and the layout of what it doesn't touch,
 and the rules of the layout (where an item goes, its comma, its indentation) are written once for every consumer.
 
-The case: the configurator edits the `ckonf.json` of a solution, a JSONC document that people also write by hand. Its
+The case: the configurator edits the `ckonf.jsonc` of a solution, a JSONC document that people also write by hand. Its
 App commands add and remove the entries of the `"Types"` and `"ExcludedTypes"` arrays. These edits are generic: they
 went into the JSON language of CK-Transform (`JsonCodeEditorExtensions.AddJsonArrayItem`,
 `JsonCodeEditorExtensions.RemoveJsonArrayItem`, next to its property edits), not into the configurator. Rewriting the

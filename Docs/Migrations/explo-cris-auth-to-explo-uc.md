@@ -1,13 +1,13 @@
 # Migrating from explo/cris-auth to explo/uc
 
 This guide lists what a repository (or a World) that uses the packages of the **`explo/cris-auth`** branch must change
-to move to the packages of the **`explo/uc`** branch: the Unified Configuration (one configuration, `ckonf.json`, read
+to move to the packages of the **`explo/uc`** branch: the Unified Configuration (one configuration, `ckonf.jsonc`, read
 by configuration models from the builder to the run time hosts) and what it changed in the parties. Apply
 [the cris-auth guide](v2026.282-to-explo-cris-auth.md) first.
 
 The items are in the order a repository applies them:
 - **U1 to U6, the packages and the engine:** the renamed packages, the Poco type system, the engine run.
-- **U7 to U13, the builders and the hosts:** `ckonf.json`, the central configuration, the deployments, the hosts.
+- **U7 to U13, the builders and the hosts:** `ckonf.jsonc`, the central configuration, the deployments, the hosts.
 - **U14 to U21, the configurable types:** the configuration models, the singletons and the real objects, the levels,
   the run properties, the secrets.
 - **U22 to U40, the parties:** the "AppIdentity" section, the features and their options, the client features, the
@@ -27,7 +27,7 @@ the repository wants the capability.
 | [U4](#u4-optionalalsoregistertypet) | `[OptionalAlsoRegisterType<T>]`: a type brings another one when it can | No (new) |
 | [U5](#u5-the-engine-run-is-never-skipped-the-legacy-aspects-are-created-in-the-run) | The engine run is never skipped (`ForceRun`, `CanSkipRun`, `RunStatus.Skipped` are gone); the legacy aspects are created in the run | Yes (the code that names them) |
 | [U6](#u6-the-fluid-aspect-is-gone) | The Fluid aspect is gone: the engine of a template package checks its templates | Yes (the builders and tests that configure it) |
-| [U7](#u7-the-builders-configuration-ckonfjson-the-hosts-appsettingsjson-are-projections) | The builder's configuration is `ckonf.json` (its App or Apps, their party, the client applications); the hosts' `appsettings.json` are generated | **Yes** (the builders, the hosts' configuration) |
+| [U7](#u7-the-builders-configuration-ckonfjsonc-the-hosts-appsettingsjson-are-projections) | The builder's configuration is `ckonf.jsonc` (its App or Apps, their party, the client applications); the hosts' `appsettings.json` are generated | **Yes** (the builders, the hosts' configuration) |
 | [U8](#u8-the-central-configuration-of-a-solution-the-names-of-the-apps) | The central configuration of a solution (`"AppContexts"`, the remotes that are Apps); the name of an App is its party name | No (optional); the projects of a central configuration are named after their party |
 | [U9](#u9-the-deployments) | The deployments: the overlays of `Deployment/`, the values per deployment | No (new) |
 | [U10](#u10-the-assets-of-the-deployments) | The assets of the deployments: `Deployment/GenerateAssets.cs`, one published host per deployed App | No (new) |
@@ -37,7 +37,7 @@ the repository wants the capability.
 | [U14](#u14-a-section-is-read-by-a-configuration-model) | A section is read by a configuration model (`IConfigurationModel`), key by key along the `"Defaults"`, validated | **Yes** (the Oidc schemes, the MailKit senders; the unknown keys) |
 | [U15](#u15-the-configurable-singletons-and-the-configurable-real-objects) | The configurable singletons (`[ConfigurableSingleton]`) and the configurable real objects (`[ConfigurableRealObject]`) | No (new) |
 | [U16](#u16-globalization-is-the-globalization-singleton) | Globalization is the "Globalization" singleton (CK.Globalization.Abstractions) | **Yes** (the package reference, a `CKSetup.xml`) |
-| [U17](#u17-the-database-is-the-sqlserver-real-object-of-ckonfjson) | The database is the "SqlServer" real object of `ckonf.json` | **Yes** (the builders, the run time connection string) |
+| [U17](#u17-the-database-is-the-sqlserver-real-object-of-ckonfjsonc) | The database is the "SqlServer" real object of `ckonf.jsonc` | **Yes** (the builders, the run time connection string) |
 | [U18](#u18-the-configuration-levels-and-lock) | The configuration levels (`[Compile]`, `[Init]`, `[Run]`) and `"$LOCK"` | Behavior (the burnt values) |
 | [U19](#u19-the-run-properties-and-the-dynamic-configuration) | The run properties and the dynamic configuration | No (new) |
 | [U20](#u20-the-secrets) | The secrets: the `{ "$SECRET": "<Name>" }` handles, `ConfigurationSecretValue` | No (new); behavior (no secret value in a configuration file) |
@@ -368,23 +368,28 @@ only when the aspect was configured).
 
 **Check:** no `FluidAspectConfiguration` is left. CK-Ng-Admin (its sample) is migrated this way.
 
-## U7. The builder's configuration: `ckonf.json` (the hosts' `appsettings.json` are projections)
+## U7. The builder's configuration: `ckonf.jsonc` (the hosts' `appsettings.json` are projections)
 
 A builder ("XXX.Builder", run by `CKomposableAppBuilder` of CK.AppBuilder) manages an **AppContext**: what one engine
 run builds, its **App** (or its **Apps**: an App is an "X.App"/"X.Host" pair, one process, its root party and its
 tenants) and the **configurable real objects** that its Apps share (the database: U17). The builder can have a
-`ckonf.json`: the configuration of its AppContext, with the configuration of each host. The engine configuration is
+`ckonf.jsonc`: the configuration of its AppContext, with the configuration of each host. The engine configuration is
 deduced from it (an App is a BinPath of the engine), and the `appsettings.json` of each host is generated from it. A
-builder without `ckonf.json` works as before (its `CKSetup.xml`), but the help that added the client applications to
+builder without `ckonf.jsonc` works as before (its `CKSetup.xml`), but the help that added the client applications to
 the host's `appsettings.json` (M14 of the cris-auth guide) is gone: migrate.
 
-**Detect:** a "XXX.Builder" project without `ckonf.json`; a `CKSetup.xml` with `<BinPaths>`, `<TypeScript>` or
+The file name is `ckonf.jsonc` (JSON with comments: the configurator edits them) everywhere: the builder's, the central
+one (U8) and the deployments' (U9). `ckonf.json`, its former name, is still read when a folder has no `ckonf.jsonc`;
+both in the same folder is an error. A tool that rewrites a `ckonf.json` writes a `ckonf.jsonc` and deletes the former
+one (the generated files of the builders, the configurator, `ckli deps update`): rename the files with `git mv`.
+
+**Detect:** a "XXX.Builder" project without `ckonf.jsonc`; a `CKSetup.xml` with `<BinPaths>`, `<TypeScript>` or
 `<Globalization>`; a builder `Program.cs` that configures the engine (`EnsureDefaultTypeScriptAspectConfiguration`,
 `EnsureAspect<...>`).
 
 **Do:**
 
-1. **Create `ckonf.json` in the builder project.** The builder is named after its AppContext: "Front.Builder" manages
+1. **Create `ckonf.jsonc` in the builder project.** The builder is named after its AppContext: "Front.Builder" manages
    the AppContext "Front" (a central configuration keys the AppContexts by this name: U8). Its single App,
    `"App": { ... }`, is its party: "$Front" (the name of an App is its party name; `"Name"` departs from it). An
    AppContext of several Apps (sharing their configurable real objects: one database) keys them by their name,
@@ -393,12 +398,12 @@ the host's `appsettings.json` (M14 of the cris-auth guide) is gone: migrate.
    unique. The projects of an App are named after it without the `$`: the App
    "$Front" is the "../Front.App" project (its bin folder is the builder's: `bin/{Configuration}/{TargetFramework}`; its
    engine BinPath is "Front") and the "../Front.Host" project. `"AppProject"` and `"HostProject"` (relative to the
-   `ckonf.json` folder) depart from this convention; a path that leaves the solution's folder is an error. The content of
+   `ckonf.jsonc` folder) depart from this convention; a path that leaves the solution's folder is an error. The content of
    the App is the host's `appsettings.json` (move it, with its comments) where the `"CK-AppIdentity"` section of the
    party becomes the `"AppIdentity"` section (its shape changes: U22), next to the other sections of the host
    (`Logging`, `CK-Monitoring`...); the features are declared by their key (U23). Plus the compile time keys below. From
-   CK-Sample-MultiBinPath (`Backs.Builder/ckonf.json`, before the sample moved to a central configuration, U8: this file
-   is now generated from its root `ckonf.json`):
+   CK-Sample-MultiBinPath (`Backs.Builder/ckonf.jsonc`, before the sample moved to a central configuration, U8: this file
+   is now generated from its root `ckonf.jsonc`):
 
    ```jsonc
    {
@@ -428,7 +433,7 @@ the host's `appsettings.json` (M14 of the cris-auth guide) is gone: migrate.
          ...
    ```
 
-   The root of `ckonf.json` has `"App"` (or `"Apps"`) and the sections of the configurable real objects of the
+   The root of `ckonf.jsonc` has `"App"` (or `"Apps"`) and the sections of the configurable real objects of the
    AppContext, keyed by their name (U15); a root key that no App holds as a configurable real object is a build error. A
    solution of several builders can describe them in one central configuration instead (U8).
 
@@ -506,7 +511,7 @@ the host's `appsettings.json` (M14 of the cris-auth guide) is gone: migrate.
    `<BinPaths>` in it is an error; the `TypeScript`, `Globalization` and database aspects are deduced (remove them: U16,
    U17). A `CKSetup.xml` left without aspect is deleted.
 
-5. **Simplify the builder's `Program.cs`:** what it configured is in the `ckonf.json`:
+5. **Simplify the builder's `Program.cs`:** what it configured is in the `ckonf.jsonc`:
 
    ```csharp
    return await CK.Setup.CKomposableAppBuilder.RunAsync();
@@ -516,20 +521,20 @@ the host's `appsettings.json` (M14 of the cris-auth guide) is gone: migrate.
    referenced `*.Builder` project, or the one that `CKAppHostBuilder` names).
 
 7. **Run the builder** (build the builder project): it writes the host's `appsettings.json` and `architecture.md`
-   (U11). **Commit them**, with the `ckonf.json`.
+   (U11). **Commit them**, with the `ckonf.jsonc`.
 
 **Behavior:**
-- **The host's `appsettings.json` is generated:** its first line is `// Generated from Front.Builder/ckonf.json: do not
-  edit.`, it is written when it changes, without the comments (they are in the `ckonf.json`) and without the compile
+- **The host's `appsettings.json` is generated:** its first line is `// Generated from Front.Builder/ckonf.jsonc: do not
+  edit.`, it is written when it changes, without the comments (they are in the `ckonf.jsonc`) and without the compile
   time keys (the type sets, the `[Compile]` values of the models: "TypeScript"'s and "NgApp"'s, burnt in the generated
   code, U18; the App keys, its `Name`; a feature whose keys are all compile time is written `true`). The
   `"AppIdentity"` section of the party, the sections of the singletons and of the configurable real objects and the
-  other keys of the App are written at the same path. Edit the `ckonf.json`, never the projection. The compile time
+  other keys of the App are written at the same path. Edit the `ckonf.jsonc`, never the projection. The compile time
   choices are described next to it, in the host's `architecture.md` (U11). From CK-Sample-AspNetAuth
   (`Front/Auth3.Front.Host/appsettings.json`):
 
   ```jsonc
-  // Generated from Front.Builder/ckonf.json: do not edit.
+  // Generated from Front.Builder/ckonf.jsonc: do not edit.
   {
     "AppIdentity": {
       "FullName": "Sample/Auth3/$Front/#Dev",
@@ -582,7 +587,7 @@ the host's `appsettings.json` (M14 of the cris-auth guide) is gone: migrate.
   brings `CK.TypeScript.Engine` for the "TypeScript" ones; `CK.Globalization.Engine`), in their versions of the
   `explo/uc` branch.
 
-**Check:** the builder's log has "Reading '.../ckonf.json'." and "written from 'ckonf.json'"; the host's
+**Check:** the builder's log has "Reading '.../ckonf.jsonc'." and "written from 'ckonf.jsonc'"; the host's
 `appsettings.json` starts with the "Generated" line; the generated code (`$StObjGen`) and the `ck-gen` of the client
 applications are unchanged by the migration. CK-Sample-AspNetAuth (five builders, through its central configuration:
 U8), CK-Sample-MultiBinPath (two Apps in one builder, with different references, through its central
@@ -591,18 +596,18 @@ CK-Ng-Zorro-Contrib and CK-Observable-Domain are migrated this way.
 
 ## U8. The central configuration of a solution; the names of the Apps
 
-A solution of several AppContexts (several parties) can describe them once: a `ckonf.json` at the root of the
-repository (its git root, next to `#Dev`). Each Builder then generates its own `ckonf.json` from its AppContext before
+A solution of several AppContexts (several parties) can describe them once: a `ckonf.jsonc` at the root of the
+repository (its git root, next to `#Dev`). Each Builder then generates its own `ckonf.jsonc` from its AppContext before
 reading it: the domain and the defaults shared by the Apps are written once, and a remote that is an App of the solution
 is checked and completed. It is
 optional: a repository without it is unchanged. With it, the name of an App is its party name and its projects carry the
 domain of the solution.
 
-**Detect:** a repository with several "XXX.Builder" projects whose `ckonf.json` repeat the same domain, the same host
+**Detect:** a repository with several "XXX.Builder" projects whose `ckonf.jsonc` repeat the same domain, the same host
 sections (`Logging`, `CK-Monitoring`), or whose `Remotes` name the parties of each other.
 
 **Do:**
-1. **Create the `ckonf.json` at the root of the repository** (from CK-Sample-AspNetAuth, shortened):
+1. **Create the `ckonf.jsonc` at the root of the repository** (from CK-Sample-AspNetAuth, shortened):
 
    ```jsonc
    {
@@ -649,7 +654,7 @@ sections (`Logging`, `CK-Monitoring`), or whose `Remotes` name the parties of ea
    - **`"AppContexts"`** are keyed by their name: letters, digits, `_`, `-` and `.` (no `$`: it is not a party).
      `"RootPath"` (optional, empty: the root; relative to the root, downward only) is the folder of the Builder
      (`{RootPath}/{Name}.Builder`) and of the projects of the Apps; it is structural (a deployment doesn't write it). The
-     entry of an AppContext is the content of its Builder's `ckonf.json` (U7: the sections of its configurable real
+     entry of an AppContext is the content of its Builder's `ckonf.jsonc` (U7: the sections of its configurable real
      objects, `"App"` or `"Apps"`) without what the other keys give.
    - **The name of an App is its party name:** the single App of an AppContext is the AppContext name with a `$` before
      its last segment (`"Front"`: `"$Front"`, `"CK.Ng.Admin.Sample"`: `"CK.Ng.Admin.$Sample"`); an explicit name (its
@@ -657,7 +662,7 @@ sections (`Logging`, `CK-Monitoring`), or whose `Remotes` name the parties of ea
      (`"Customers.$Acme"`: the party `$Acme` of `{Domain}/Customers`).
    - **`"Domain"`** (and `"Environment"`, `#Dev` by default) gives the `AppIdentity:FullName` of each App that doesn't
      write it: `{Domain}/{Party}/{Environment}`.
-   - **`"GlobalDomainPrefix"`** (optional, only in the central `ckonf.json`: a deployment can't write it) is the
+   - **`"GlobalDomainPrefix"`** (optional, only in the central `ckonf.jsonc`: a deployment can't write it) is the
      `"Domain"` or a prefix of it (whole parts). The projects of an App are named after the domain without this prefix,
      then the App name without the `$`: with `"Domain": "Sample/Auth3"` and `"GlobalDomainPrefix": "Sample"`, the
      projects of `$Front` are `Auth3.Front.App` and `Auth3.Front.Host` (an assembly name is global: it carries the
@@ -687,11 +692,11 @@ sections (`Logging`, `CK-Monitoring`), or whose `Remotes` name the parties of ea
    (relative to the `"RootPath"`) depart from the convention.
 4. **Delete the old manifests** of `#Dev/Parties` (named after the Host projects: `Auth3.Front.Host.json`); the build
    writes the new ones.
-5. **Run the Builders** (a `ckli build` commits their `ckonf.json` as build impacts) and commit them.
+5. **Run the Builders** (a `ckli build` commits their `ckonf.jsonc` as build impacts) and commit them.
 
 **Behavior:**
-- **A Builder's `ckonf.json` is generated** when the repository has a central configuration: its first line is
-  `// Generated from ../../ckonf.json: do not edit.`, it is written when it changes, without the comments, with the
+- **A Builder's `ckonf.jsonc` is generated** when the repository has a central configuration: its first line is
+  `// Generated from ../../ckonf.jsonc: do not edit.`, it is written when it changes, without the comments, with the
   `"AppProject"` and `"HostProject"` of each App (the Builder doesn't know the domain of the solution). Edit the central
   file, never the projection.
 - **Every Builder of the repository manages an AppContext of `"AppContexts"`:** otherwise its build fails ("The
@@ -704,25 +709,25 @@ sections (`Logging`, `CK-Monitoring`), or whose `Remotes` name the parties of ea
   fleet's name is its party without the placeholder (`"$Worker"` for `$Worker-{Name}`); the placeholder of the fleet
   App in its templates is its party without `$` (`{Worker.Name}`).
 
-**Check:** the Builders are `{RootPath}/{Name}.Builder` and their `ckonf.json` start with the "Generated from" line;
+**Check:** the Builders are `{RootPath}/{Name}.Builder` and their `ckonf.jsonc` start with the "Generated from" line;
 the build succeeds; the configurator shows the AppContexts. CK-Sample-AspNetAuth (five AppContexts, eight remotes that are Apps) and
 CK-Sample-MultiBinPath (one AppContext of two Apps, its Builder at the root: no `"RootPath"`; the whole domain as
 `"GlobalDomainPrefix"`: its projects keep their names, `Back1.App`) are migrated this way.
 
 ## U9. The deployments
 
-A solution with a central configuration (U8) may describe its deployments: its `ckonf.json` is the development one
-(`#Dev`), each other deployment is a folder of its `Deployment` folder (next to the central `ckonf.json`), an overlay of
+A solution with a central configuration (U8) may describe its deployments: its `ckonf.jsonc` is the development one
+(`#Dev`), each other deployment is a folder of its `Deployment` folder (next to the central `ckonf.jsonc`), an overlay of
 it. It is new: a solution without `Deployment` folder is unchanged.
 
 **Detect:** a solution whose configurations of another environment are kept by hand (an `appsettings.Production.json`,
-a copy of the `ckonf.json`).
+a copy of the `ckonf.jsonc`).
 
 **Do:**
 1. **A deployment is a folder whose name starts with `#`** (its environment); the folders above it are its domain
-   (none: the central domain). Its `ckonf.json` is a JSON Merge Patch (RFC 7396) of the central configuration: an object
+   (none: the central domain). Its `ckonf.jsonc` is a JSON Merge Patch (RFC 7396) of the central configuration: an object
    merges, `null` removes, any other value (an array included) replaces. From CK-Sample-AspNetAuth's
-   `Deployment/#Production/ckonf.json` (shortened):
+   `Deployment/#Production/ckonf.jsonc` (shortened):
 
    ```jsonc
    {
@@ -759,7 +764,7 @@ a copy of the `ckonf.json`).
    a `.` in a domain part are errors; `Deployment/Assets`, the folders whose name starts with `.` and the folders without
    a `#` folder below them are ignored. The `"Deployment"` key is the settings of the assets (U10).
 2. **Mark what each deployment must write itself** in the central configuration: `"$PER_DEPLOYMENT"` on any object, an
-   array of patterns relative to it (from CK-Sample-AspNetAuth's `ckonf.json`):
+   array of patterns relative to it (from CK-Sample-AspNetAuth's `ckonf.jsonc`):
 
    ```jsonc
    "App": {
@@ -819,7 +824,7 @@ version as its argument), and the assets of each deployment are part of the rele
 2. **Write `Deployment/.gitignore`** with `Assets/` (CKli creates it otherwise: a build impact).
 3. **Choose the deployed AppContexts** when not all of them can be deployed: an AppContext whose engine sets up a
    database at build time (the "SqlServer" real object) fails in the build of a deployment. From CK-Sample-AspNetAuth's
-   `Deployment/#Production/ckonf.json`:
+   `Deployment/#Production/ckonf.jsonc`:
 
    ```jsonc
    "Deployment": {
@@ -845,7 +850,7 @@ version as its argument), and the assets of each deployment are part of the rele
    packaging, U12): the deployment names them, `GenerateAssets.cs` gives their versions. From CK-Configurator:
 
    ```jsonc
-   // Deployment/#Production/ckonf.json
+   // Deployment/#Production/ckonf.jsonc
    "Deployment": { "Apps": { "$Configurator": { "Packages": [ "CK.Ng.AppHost.DesktopNgApp" ] } } }
    ```
 
@@ -870,7 +875,7 @@ version as its argument), and the assets of each deployment are part of the rele
 **Behavior:**
 - For each deployment and deployed AppContext, CK.AppDeployment copies its Builder and the hosts of its Apps (the files git
   tracks) in `Deployment/.build/{AssetName}/` (ignored by git; `#Production` is `Production`, `Paris/Shop/#Staging` is
-  `Paris.Shop.Staging`), the copied builder builds the deployment (`ckonf.deployment.json`: its `ckonf.json` is the
+  `Paris.Shop.Staging`), the copied builder builds the deployment (`ckonf.deployment.json`: its `ckonf.jsonc` is the
   projection of the merged configuration, its `.App` projects are the originals), and each host is published
   (`dotnet publish -c Release`) in `Deployment/Assets/{AssetName}-{App}` (or `{AssetName}/{App}` with
   `"SingleZipAsset"`: the App name, without `.Host`). Its publication properties are written in a
@@ -930,7 +935,7 @@ with a `[Compile]` value of a model: NgApp's `RequestPath`, `DevServerPort`, the
 (`"AppIdentity:Local:PartyClient:App:NgApp:DevServerPort"`).
 
 **Do:**
-1. Remove the `[Compile]` values from the run time configuration of a host: they are the build's (`ckonf.json`), burnt
+1. Remove the `[Compile]` values from the run time configuration of a host: they are the build's (`ckonf.jsonc`), burnt
    in its generated code (U18). A test that starts a party without builder configures them (they are keys of the model).
 2. Run the builders and **commit the generated `architecture.md`** of each host (next to its `appsettings.json`), like
    the projection: `ckli build --build-impacts commit` does it.
@@ -944,7 +949,7 @@ with a `[Compile]` value of a model: NgApp's `RequestPath`, `DevServerPort`, the
 - **`appsettings.json` has the run time keys only:** the compile time keys are always removed (a feature whose keys are
   all compile time keys is written `true`). In a host, a `[Compile]` value of its run time configuration that differs
   from the burnt one is ignored with a warning (U18).
-- **`architecture.md`** starts with `<!-- Generated from {Builder}/ckonf.json: do not edit. -->`, then: the projects
+- **`architecture.md`** starts with `<!-- Generated from {Builder}/ckonf.jsonc: do not edit. -->`, then: the projects
   (the App, the Builder), the type set of the App, its configurable types by package, "The real objects" (their
   package, their type, their model), "The singletons" (`AppIdentity` is one: U22), the party (its full name, its
   remotes, its tenant domains, its configured features: their package, their options, the `[Compile]` values of their
@@ -956,7 +961,7 @@ with a `[Compile]` value of a model: NgApp's `RequestPath`, `DevServerPort`, the
   its bases, its publication properties, the names of its secrets, its values per deployment, the instances of a fleet:
   the facts of its manifest), and CK.AppDeployment ends it with "The publication" (the version, the build: its commit
   and date, the packages that the deployment adds and the engines added to the Builder).
-- The `CKSetup.xml` path (a builder without `ckonf.json`) is unchanged: no projection, no `architecture.md`.
+- The `CKSetup.xml` path (a builder without `ckonf.jsonc`) is unchanged: no projection, no `architecture.md`.
 
 **Check:** each host project has an `architecture.md` next to its `appsettings.json`, committed; no `appsettings.json`
 has a `"RequestPath"` or a `"DevServerPort"`. CK-Sample-AspNetAuth, CK-Configurator, the samples of CK-Ng-Admin,
@@ -1002,7 +1007,7 @@ of `host.Run()`. A host project is a plain executable of the base SDK.
    0.0.1-0.uc.0.ci.9 or later) to the App in a deployment (U10: `"Packages"` and its `//ck-package` line), and enable
    the "DesktopNgApp" option of the "NgApp" feature of the client that the window shows (its model:
    `DesktopNgAppConfiguration`, `Title`, `Width`, `Height`); the endpoint of the party is in process. From
-   CK-Configurator's `Deployment/#Production/ckonf.json`:
+   CK-Configurator's `Deployment/#Production/ckonf.jsonc`:
 
    ```jsonc
    "AppContexts": {
@@ -1063,7 +1068,7 @@ or a **host section**: a section of the host's configuration that the code of a 
 assembly that reads it with `[assembly: ConfigurationHostSection( "Name" )]` (CK.Abstractions, namespace `CK.Core`). It
 is new: nothing breaks, but the configurator warns on an undeclared root key.
 
-**Detect:** a root key of an App in a `ckonf.json` that is none of the above, read by hand on the host's configuration
+**Detect:** a root key of an App in a `ckonf.jsonc` that is none of the above, read by hand on the host's configuration
 (`configuration.GetSection( "MySection" )`, `builder.Configuration["MySection:..."]`); the configurator's warning
 "Unknown key '...' of the App: no package of the catalog declares it (a configurable singleton, or a section of the
 host declared by [assembly: ConfigurationHostSection]). The build doesn't judge it: the host reads it."
@@ -1266,12 +1271,12 @@ CK-AspNet, CK-Mailer, CK-TS-AspNet, CK-TS-Angular, CK-Metrics, CK-Object-Mixer..
 A type can be its own configuration model (U14), configured at the level where it lives:
 - **a configurable singleton** (`IConfigurableSingletonAutoService` with `[ConfigurableSingleton( "Name" )]`,
   CK.Abstractions, namespace `CK.Core`): a singleton auto service of an App, configured by a root key of its App in
-  `ckonf.json` and by the same root key of the host's configuration. `GlobalizationConfiguration` ("Globalization":
+  `ckonf.jsonc` and by the same root key of the host's configuration. `GlobalizationConfiguration` ("Globalization":
   U16), `CrisExecutionHostConfiguration` ("CrisExecutionHost": U19) and `AppIdentityConfiguration` ("AppIdentity":
   U22) are singletons;
 - **a configurable real object** (`IConfigurableRealObject` with `[ConfigurableRealObject( "Name" )]`, CK.Abstractions):
   a real object that models the external world that the Apps of an AppContext share, configured by a root key of the
-  AppContext in `ckonf.json` (next to its `"App"` or `"Apps"`) and by the same root key of the configuration of each
+  AppContext in `ckonf.jsonc` (next to its `"App"` or `"Apps"`) and by the same root key of the configuration of each
   host whose App holds it. `SqlServerConfiguration` ("SqlServer": U17) is one.
 
 Both are dependency-free configuration objects: a public parameterless constructor, their public settable properties are
@@ -1307,7 +1312,7 @@ the host's configuration bound by hand (`services.Configure<T>( configuration.Ge
    }
    ```
 
-   It is configured by the root key of its name in the App (from the sample's central `ckonf.json`):
+   It is configured by the root key of its name in the App (from the sample's central `ckonf.jsonc`):
 
    ```jsonc
    // The "Demo" configurable singleton of this App (DemoConfiguration, Auth3.Auth3.App): the demo data.
@@ -1421,8 +1426,8 @@ in a test.
    CK-Globalization-Engine, 4.0.0-0.uc. `[LocalePackage]` keeps its name and its namespace (`CK.Globalization`): the code
    doesn't change. Any attribute that implements `ILocalePackageAttribute` (an `IEmbeddedResourceTypeAttribute`) brings
    the server locales of the type it decorates, like `[LocalePackage]`.
-2. Configure the singleton by the root key `"Globalization"` of the App in the builder's `ckonf.json` and remove it
-   from the `CKSetup.xml`. From CK-Ng-Admin's sample (`CK.Ng.Admin.Sample.Builder/ckonf.json`):
+2. Configure the singleton by the root key `"Globalization"` of the App in the builder's `ckonf.jsonc` and remove it
+   from the `CKSetup.xml`. From CK-Ng-Admin's sample (`CK.Ng.Admin.Sample.Builder/ckonf.jsonc`):
 
    ```jsonc
    // The "Globalization" configurable singleton, a root key of the App: the back-end translations of the packages are merged for these cultures.
@@ -1464,11 +1469,11 @@ in a test.
 **Check:** no reference to CK.Globalization.StObj (a `CKDEPRECATED` error names it), no `CK.Globalization.Engine` in a
 `CKSetup.xml`. CK-UserManagement, CK-Ng-User-UserProfile, CK-Ng-Admin and CK-Sample-AspNetAuth are migrated this way.
 
-## U17. The database is the "SqlServer" real object of `ckonf.json`
+## U17. The database is the "SqlServer" real object of `ckonf.jsonc`
 
 The database is the "SqlServer" configurable real object (`SqlServerConfiguration`, CK.SqlServer.Setup.Model,
 CK-Database: U15), found in the type sets of the Apps and configured by the root key `"SqlServer"` of the AppContext in
-the builder's `ckonf.json` (of its entry in a central configuration). The 3 steps setup (Setupable) is an
+the builder's `ckonf.jsonc` (of its entry in a central configuration). The 3 steps setup (Setupable) is an
 implementation detail of its engine (U21): it has no configuration of its own.
 
 **Detect:** a `CKSetup.xml` with `SetupableAspectConfiguration` or `SqlSetupAspectConfiguration`; a builder's `Program.cs`
@@ -1476,7 +1481,7 @@ that calls `EnsureAspect<SetupableAspectConfiguration>()` or `EnsureAspect<SqlSe
 configuration key `AppIdentity:Local:SqlServer:DefaultDatabaseConnectionString`.
 
 **Do:**
-1. Move the database configuration to the root of the builder's `ckonf.json` (from CK-Ng-Admin's sample):
+1. Move the database configuration to the root of the builder's `ckonf.jsonc` (from CK-Ng-Admin's sample):
 
    ```jsonc
    "SqlServer": { "DefaultDatabaseConnectionString": "Server=.;Database=AdminSampleDB_LOCAL;Integrated Security=True;TrustServerCertificate=true" },
@@ -1537,9 +1542,9 @@ Opened fleet) whose `"KeyManagement": { "AutoTrustKey" }` is not `"Never"`; an `
 reads a section of the hosts' configuration at start, or projects a value (`AppConfiguration.ProjectValue`).
 
 **Do:**
-1. To fix a value at build time, write a `"$LOCK"` in the object that holds it (in a builder's `ckonf.json`, or in the
+1. To fix a value at build time, write a `"$LOCK"` in the object that holds it (in a builder's `ckonf.jsonc`, or in the
    central one: an AppContext's entry, or `Defaults:App` for every App). From CK-Sample-AspNetAuth (the central
-   `ckonf.json`, Auth3's database):
+   `ckonf.jsonc`, Auth3's database):
 
    ```jsonc
    "SqlServer": {
@@ -1643,7 +1648,7 @@ It is new: nothing to migrate, but an application that wants to change a value w
    **CK.IO.DynamicConfiguration** (CK-Cris-Abstractions); a client application that sends them registers them
    (`[RegisterTypeScriptType( typeof( IConfigurePropertyCommand ) )]`, `IGetRunPropertiesQCommand`), as CK-Sample-AspNetAuth's
    Admin does.
-3. Configure the initial value in the App's `ckonf.json`, by the root key of the singleton (from CK-Sample-AspNetAuth,
+3. Configure the initial value in the App's `ckonf.jsonc`, by the root key of the singleton (from CK-Sample-AspNetAuth,
    Auth3):
 
    ```jsonc
@@ -1651,7 +1656,7 @@ It is new: nothing to migrate, but an application that wants to change a value w
    ```
 
    It is written as is in the host's `appsettings.json`: the path of the run property is
-   `"CrisExecutionHost:ParallelRunnerCount"`, in `ckonf.json` and at run time. A `"$LOCK"` restricts it (U18, at the
+   `"CrisExecutionHost:ParallelRunnerCount"`, in `ckonf.jsonc` and at run time. A `"$LOCK"` restricts it (U18, at the
    same path): to `Init`, it is initialized and not changed; to `Compile`, it is burnt.
 
 **Behavior:**
@@ -1677,11 +1682,11 @@ A secret (a client secret, a password, a connection string with credentials) is 
 its place holds a **handle**, the name of the secret, that the host resolves when it starts (`ConfigurationSecret`,
 CK.Abstractions). It is new: a plain value still works, but it is in the files.
 
-**Detect:** a secret value in a `ckonf.json` or an `appsettings.json` (`ClientSecret`, `Password`, a connection string
+**Detect:** a secret value in a `ckonf.jsonc` or an `appsettings.json` (`ClientSecret`, `Password`, a connection string
 with `Password=`); secrets in the user-secrets of a host (`UserSecretsId` in its `.csproj`).
 
 **Do:**
-1. Replace the value by a handle in the `ckonf.json` (from CK-Sample-AspNetAuth's README, a scheme of the "Oidc" option
+1. Replace the value by a handle in the `ckonf.jsonc` (from CK-Sample-AspNetAuth's README, a scheme of the "Oidc" option
    of the AuthCenter):
 
    ```jsonc
@@ -1700,7 +1705,7 @@ with `Password=`); secrets in the user-secrets of a host (`UserSecretsId` in its
 
    A value that is a secret in production but known and risk-free in development (a public test secret, an
    Integrated Security connection string) keeps it as the **development default** of its handle, `"$DEV_DEFAULT"`: a
-   fresh clone then runs without its `#Dev/Secrets.json`. From CK-Sample-AspNetAuth's `ckonf.json`:
+   fresh clone then runs without its `#Dev/Secrets.json`. From CK-Sample-AspNetAuth's `ckonf.jsonc`:
 
    ```jsonc
    "SqlServer": {
@@ -1752,7 +1757,7 @@ with `Password=`); secrets in the user-secrets of a host (`UserSecretsId` in its
   `CK_SECRETS_DIRECTORY` environment variable (a file per secret, `__` separating the segments of its name, as the host
   reads it: `ConfigurationSecret.TryReadDirectory`). A missing secret fails the build (a missing optional one leaves its
   path absent), so does a name with the placeholders of a fleet. A deployment that must not burn a secret removes the
-  `"$LOCK"` in its overlay (`"$LOCK": null`): from CK-Sample-AspNetAuth's `Deployment/#Production/ckonf.json`:
+  `"$LOCK"` in its overlay (`"$LOCK": null`): from CK-Sample-AspNetAuth's `Deployment/#Production/ckonf.jsonc`:
 
   ```jsonc
   "SqlServer": { "DefaultDatabaseConnectionString": { "$SECRET": "Auth3:Database" }, "$LOCK": null },
@@ -1868,7 +1873,7 @@ engine passes its secrets. CK-Database (`SqlServerEngineAttributeImpl`) uses it.
 
 The configuration of an application's parties is the **`"AppIdentity"`** section (it was `"CK-AppIdentity"`): the
 `AppIdentityConfiguration` configurable singleton (`[ConfigurableSingleton( "AppIdentity" )]`, U15), read once at
-start by the generated code, at the root of the App's `ckonf.json` and of the host's configuration. Its parts are
+start by the generated code, at the root of the App's `ckonf.jsonc` and of the host's configuration. Its parts are
 configuration models (U14): `LocalPartyConfiguration` (a `"Local"`), `RemotePartyConfiguration` (a remote),
 `TenantConfiguration` (a tenant domain). The list `"Parties"` is replaced by two keyed sections: **`"Remotes"`** and
 **`"Tenants"`**; the groups are gone. The configuration classes of CK.AppIdentity.Configuration are replaced (they are
@@ -1891,7 +1896,7 @@ in CK.AppIdentity.Abstractions, U1):
   `ILocalParty.LocalConfiguration`, `AddRemoteAsync`, `AddMultipleRemotesAsync`.
 
 **Do:**
-1. **Rename the section** `"CK-AppIdentity"` to `"AppIdentity"`, in the `ckonf.json` (U7) and in every run time source:
+1. **Rename the section** `"CK-AppIdentity"` to `"AppIdentity"`, in the `ckonf.jsonc` (U7) and in every run time source:
    the user-secrets (`"AppIdentity:Local:..."`), the environment variables (`AppIdentity__Local__...`).
 2. **Key the remotes and the tenant domains.** A remote of `"Parties"` (an item with an `Address`, or whose party name
    is not the last segment of its domain) is an entry of `"Remotes"`, keyed by its party name without `$`; its
@@ -2001,7 +2006,7 @@ A party declares a feature by its key: `true` or the feature's section declares 
 allowed by default. The declarations are looked up in the party's own keys, then in the `"Defaults"` above it: the
 nearest level wins.
 
-**Detect:** `AllowFeatures` or `DisallowFeatures` in a `ckonf.json`, an `appsettings.json` (a projection: regenerate it,
+**Detect:** `AllowFeatures` or `DisallowFeatures` in a `ckonf.jsonc`, an `appsettings.json` (a projection: regenerate it,
 see U7) or a test configuration (`c["Local:AllowFeatures"]`, `c["Parties:0:AllowFeatures"]`,
 `c["Defaults:DisallowFeatures"]`...).
 
@@ -2176,7 +2181,7 @@ key in a configuration.
 The keys of a party are its own keys or features (`true`, `false` or the feature's section). The settings of a feature
 are in its section, and what a package adds to a feature is an option of the feature (U27), in its section too.
 
-**Detect:** in a `ckonf.json`, an `appsettings.json` (a projection: regenerate it) or a test configuration, the keys of the
+**Detect:** in a `ckonf.jsonc`, an `appsettings.json` (a projection: regenerate it) or a test configuration, the keys of the
 table below directly in a `Local`, a remote (an entry of `"Remotes"`, it was `Parties[i]`) or a `"Defaults"`.
 
 **Do:** move them.
@@ -2393,7 +2398,7 @@ framework is a client feature that requires it: `"NgApp"` (CK.TS.Angular) keeps 
 features of the client carry what the build computed.
 
 **Detect:**
-- In a `ckonf.json` (or a test configuration): a client with `"NgApp"` and without `"TypeScript"`; a TypeScript key
+- In a `ckonf.jsonc` (or a test configuration): a client with `"NgApp"` and without `"TypeScript"`; a TypeScript key
   (`TargetProjectPath`, `DefaultTypeScriptVersion`, `IntegrationMode`, `InstallYarn`, `GitIgnoreCKGenFolder`,
   `AutoInstallJest`, `EnableTSProjectReferences`, `DefaultCulture`, `ActiveCultures`, `TypeFilterName`, `Barrels`,
   `Types`) outside a `"TypeScript"` section; a client `"Types"` that lists
@@ -2414,7 +2419,7 @@ features of the client carry what the build computed.
                 "Hosting": true }
    ```
 
-   Without TypeScript keys: `"TypeScript": true`. From CK-Configurator's `ckonf.json`:
+   Without TypeScript keys: `"TypeScript": true`. From CK-Configurator's `ckonf.jsonc`:
 
    ```jsonc
    "PartyClient": {
@@ -2426,7 +2431,7 @@ features of the client carry what the build computed.
    ```
 
    A client that lists its types also lists the "TypeScript" feature (a key doesn't bring its type in a restricted set,
-   U7): `"CK.TypeScript.TypeScriptClientFeature, CK.TypeScript"`. The builders' generated `ckonf.json` and the
+   U7): `"CK.TypeScript.TypeScriptClientFeature, CK.TypeScript"`. The builders' generated `ckonf.jsonc` and the
    deployments' `ckonf.merged.json` follow at the next build (commit them).
 2. **The code that read a `ClientInfo`** reads the features of the client: its web build, `IWebAppBuild`
    (CK.AppIdentity.PartyClient: `ProjectPath`, `OutputPath`, `RequestPath`, `DevServerPort`, `GetDevServerStart`), its
@@ -2469,7 +2474,7 @@ features of the client carry what the build computed.
 - **The engine writes two values:** the `ProjectPath` of the client (its target project, relative to the host's project
   when it is under it) and its `Facts` (the union of the `[PartyClientFact]` of its selected TypeScript packages), burnt
   in the generated code by an engine handler of CK.TypeScript.Engine (`[TypeScriptClients]` on
-  `TypeScriptClientFeatureDriver`). Configuring them in a `ckonf.json` is a build error ("can't be configured: the
+  `TypeScriptClientFeatureDriver`). Configuring them in a `ckonf.jsonc` is a build error ("can't be configured: the
   engine computes it"). At run time, `TypeScriptClientFeature.ProjectPath` is `Clients/{Name}` when it is unknown,
   `TypeFilterName` is `TypeScript{Name}` by default, and the `Facts` are contributed to the description of the client.
 - `ITypeScriptFramework` (CK.TypeScript) has no member: it is the `[IsSingle]` abstraction of the framework of a client.
@@ -2487,7 +2492,7 @@ A local party has one HTTP endpoint: one origin (its public URL), one pipeline. 
 addresses don't need several endpoints: `Urls` takes several (separated by `;`, or an array), a `Kestrel` section
 several Kestrel endpoints.
 
-**Detect:** a `"HttpEndpoint": { "<Name>": { ... } }` in a `ckonf.json`, an `appsettings.json` or a test
+**Detect:** a `"HttpEndpoint": { "<Name>": { ... } }` in a `ckonf.jsonc`, an `appsettings.json` or a test
 configuration (a key `Local:HttpEndpoint:<Name>:Urls`, `Local:HttpEndpoint:<Name>:Kestrel`,
 `Local:HttpEndpoint:<Name>:ForwardedHeaders`...); a call to `AddHttpEndpoint`; a use of `HttpEndpointFeatureDriver.Endpoints`,
 `RunningHttpEndpoint.Name` or `AspNetServerTestHelperExtensions.EndpointName` (CK.Testing.AspNetServer, now
@@ -2496,7 +2501,7 @@ reads the `Http` section of a `DevRunningStatus.json` as an array.
 
 **Do:**
 
-1. **Remove the endpoint level** of `Local:HttpEndpoint` (in the `ckonf.json` of a builder: the `appsettings.json` of the
+1. **Remove the endpoint level** of `Local:HttpEndpoint` (in the `ckonf.jsonc` of a builder: the `appsettings.json` of the
    host is regenerated, see U7):
 
    ```jsonc
@@ -2548,7 +2553,7 @@ its options. The type set of a client (`"Types"`, `"ExcludedTypes"`) is `TypeSet
 (CK.Engine.Configuration); a party has no type set of its own (the App's `"Types"` are the App's: U7).
 
 **Detect:**
-- In a `ckonf.json` (or a test configuration): a client's `"Hosting"` with `"RequestPath"` or `"DevServerPort"`; an
+- In a `ckonf.jsonc` (or a test configuration): a client's `"Hosting"` with `"RequestPath"` or `"DevServerPort"`; an
   entry of a client's `"Types"` that is an object (`{ "Name": "...", ... }`); a `"ListeningAddress"` that is
   a string or an array; a `"MetricsCsv"` or `"MetricsInfluxDb"` section; a KeyManagement local key (`TrustAnchors`,
   `EnlistTicket`, `RecoveryPublicKey`, `KeyRotationDays`, `OperationalKeyDays`, `MaxSignatureDays`, `KeyRingKey`,
@@ -2562,7 +2567,7 @@ its options. The type set of a client (`"Types"`, `"ExcludedTypes"`) is `TypeSet
 **Do:**
 1. **The request path and the dev server port of a client are its web build's:** they move from `"Hosting"` to
    `"NgApp"` (its model `NgAppConfiguration` of CK.TS.Angular, `[Compile]`: U29), `"Hosting"` keeps `"UseDist"` and its
-   options (`true` without them). From CK-Sample-AspNetAuth's `ckonf.json`:
+   options (`true` without them). From CK-Sample-AspNetAuth's `ckonf.jsonc`:
 
    ```jsonc
    // Before.
@@ -2571,7 +2576,7 @@ its options. The type set of a client (`"Types"`, `"ExcludedTypes"`) is `TypeSet
    "App": { "TypeScript": true, "NgApp": { "RequestPath": "/", "DevServerPort": 4200 }, "Hosting": true },
    ```
 
-   The builders' generated `ckonf.json` and the deployments' `ckonf.merged.json` follow at the next build (commit them).
+   The builders' generated `ckonf.jsonc` and the deployments' `ckonf.merged.json` follow at the next build (commit them).
 2. **A type of `"Types"` is its name:** an object entry of a client becomes its name; the TypeScript settings of the type
    (`TypeName`, `Folder`, `FileName`, `SameFileAs`, `SameFolderAs`) go to the `"Types"` of `"TypeScript"` (U29):
    `"TypeScript": { "Types": [ { "Name": "Acme.Thing, Acme", "TypeName": "Thing" } ] }`.
@@ -2647,7 +2652,7 @@ CK-Metrics and CK-Cris-TypeScript are migrated this way.
 
 ## U32. No tenant domain is added from a free configuration at run time
 
-A tenant domain is configured: it is an entry of `"Tenants"` (U22), in the `ckonf.json` of the App or in the
+A tenant domain is configured: it is an entry of `"Tenants"` (U22), in the `ckonf.jsonc` of the App or in the
 configuration of a test. A tenant created at run time is an instance of an Opened tenant template (U33). Nothing creates
 a tenant from a free configuration anymore: such a tenant would have nothing to be created again from at the next start.
 
@@ -2693,7 +2698,7 @@ to migrate, but a project that wants several identical parties uses it.
 differ only by a name, a port or a path.
 
 **Do:**
-1. **A fleet is an App with instances** (from CK-Sample-AspNetAuth, its central `ckonf.json`):
+1. **A fleet is an App with instances** (from CK-Sample-AspNetAuth, its central `ckonf.jsonc`):
 
    ```jsonc
    "Worker/Worker.Builder": {
@@ -2718,7 +2723,7 @@ differ only by a name, a port or a path.
 4. **Start an instance:** the host of a fleet needs `--Instance=<Name or index>` (the `"Instance"` configuration key);
    `#Dev/Start.ps1` starts every configured instance. A test that builds the host with `CKomposableAppHost.Build` passes it
    in its arguments (`CKomposableAppHost.Build( ["--Instance=2"], ... )`).
-5. **An Opened fleet accepts dynamic instances** (from CK-Sample-AspNetAuth, its central `ckonf.json`):
+5. **An Opened fleet accepts dynamic instances** (from CK-Sample-AspNetAuth, its central `ckonf.jsonc`):
 
    ```jsonc
    "Worker/Worker.Builder": {
@@ -2736,7 +2741,7 @@ differ only by a name, a port or a path.
    (`dotnet run -- --Instance=3`). A remote that is the fleet receives its `"MaxInstanceCount"` (a remote template);
    without a central configuration, write it in the entry of `"Remotes"`.
 6. **An Opened tenant template holds run-time tenant domains** (from CK-Sample-AspNetAuth, Worker2 in its central
-   `ckonf.json`):
+   `ckonf.jsonc`):
 
    ```jsonc
    "Tenants": {
@@ -3124,7 +3129,7 @@ doesn't list the login methods, "PasswordLost" (CK.UserProfile.UserPassword.Lost
    A test that lists the types adds `typeof( Password.AuthCenterPasswordOption )` and `typeof( Weak.AuthCenterWeakOption )`;
    `AddAuthCenterApplication` (CK.Testing.Engine.AppIdentity.AuthCenter) brings both.
 2. **The section of the AuthCenter lists each option that it uses**, `true` or its section (from the central
-   `ckonf.json` of CK-Sample-AspNetAuth):
+   `ckonf.jsonc` of CK-Sample-AspNetAuth):
 
    ```jsonc
    "Local": {
@@ -3247,12 +3252,12 @@ properties are declared `new`).
    (U4).
 5. No `ForceRun`, `CanSkipRun`, `OnSkippedRun`, `RunSkipped`, `RunStatus.Skipped` nor `allowSkippedRun` is left (U5).
 6. No `FluidAspectConfiguration` is left (U6).
-7. Every builder has a `ckonf.json` (its `"App"` or `"Apps"`, their `"AppIdentity"` section, the client applications with
+7. Every builder has a `ckonf.jsonc` (its `"App"` or `"Apps"`, their `"AppIdentity"` section, the client applications with
    their features), no App has `"Assemblies"` nor `"DiscoverAssembliesFromPath"` nor a package (`"*, Assembly"`) in
    its `"Types"`, its `CKSetup.xml` has no `<BinPaths>`
    (or is gone), and the hosts' `appsettings.json` start with the "Generated" line, committed (U7).
-8. A repository with a central `ckonf.json` lists every AppContext in its `"AppContexts"` (each Builder is
-   `{RootPath}/{Name}.Builder`), the Builders' `ckonf.json` start with the "Generated from" line, and the App projects are
+8. A repository with a central `ckonf.jsonc` lists every AppContext in its `"AppContexts"` (each Builder is
+   `{RootPath}/{Name}.Builder`), the Builders' `ckonf.jsonc` start with the "Generated from" line, and the App projects are
    named after the identity of their party (U8).
 9. Each deployment (a `Deployment/#X` folder) writes its values per deployment, and its `ckonf.merged.json` is committed
    (U9).
@@ -3272,7 +3277,7 @@ properties are declared `new`).
     (U15).
 16. No reference to CK.Globalization.StObj, no `CK.Globalization.Engine` in a `CKSetup.xml`: `"Globalization"` is a root
     key of the App (U16).
-17. The database is the root key `"SqlServer"` of the AppContext in `ckonf.json`: no Setupable/SqlSetup aspect in a
+17. The database is the root key `"SqlServer"` of the AppContext in `ckonf.jsonc`: no Setupable/SqlSetup aspect in a
     builder, no `AppIdentity:Local:SqlServer` key; the run time key is `"SqlServer:DefaultDatabaseConnectionString"` (U17).
 18. A `"$LOCK"` restricts what must not change at run time; no Opened remote template has an `"AutoTrustKey"` other than
     `"Never"`; a contributor that reads a section of the hosts at start declares it (`DeclareInitSection`) (U18).
