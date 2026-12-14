@@ -9,6 +9,9 @@
     "(stable-ci)": [
       "2026.12.11--ci.0"
     ],
+    "explo/configurator": [
+      "2026.12.14-0.configurator"
+    ],
     "explo/cris-auth": [
       "2026.11.6-0.cris-auth",
       "2026.10.30-0.cris-auth"
