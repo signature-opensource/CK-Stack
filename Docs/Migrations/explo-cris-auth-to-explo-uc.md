@@ -10,7 +10,7 @@ The items are in the order a repository applies them:
 - **U7 to U13, the builders and the hosts:** `ckonf.jsonc`, the central configuration, the deployments, the hosts.
 - **U14 to U21, the configurable types:** the configuration models, the singletons and the real objects, the levels,
   the run properties, the secrets.
-- **U22 to U40, the parties:** the "AppIdentity" section, the features and their options, the client features, the
+- **U22 to U41, the parties:** the "AppIdentity" section, the features and their options, the client features, the
   tenants and the fleets, the enlistment, the mail and the AuthCenter.
 
 Each item has a **Detect** step (what to search for: it is meant to be scripted), the **Do** step, the **Behavior** (what
@@ -61,6 +61,7 @@ the repository wants the capability.
 | [U38](#u38-the-mail-features-mailsender-mailrelay-and-mailbranding) | The mail features: "MailSender", "MailRelay" and "MailBranding" | Yes (configuration, the sender kinds, the relay packages) |
 | [U39](#u39-the-scheme-families-and-the-other-options-of-the-authcenter-are-opt-in-options) | The scheme families and the other options of the AuthCenter are opt-in options | Yes (the references of an AuthCenter, configuration) |
 | [U40](#u40-the-payload-of-the-oidc-login-provider-is-an-ioidcloginpayload) | The payload of the "Oidc" login provider is an `IOidcLoginPayload` | Yes (an "Oidc" login provider of its own) |
+| [U41](#u41-the-cris-channel-of-a-remote-has-a-frontier) | The Cris channel of a remote has a frontier: what the remote can make the party execute | Yes (configuration) |
 
 ## U1. The renamed and retired packages
 
@@ -3241,6 +3242,61 @@ properties are declared `new`).
 
 **Check:** an Oidc login completes.
 
+## U41. The Cris channel of a remote has a frontier
+
+The Cris channel of a remote (CK.AppIdentity.Cris, CK-AppIdentity-Transport) lets in only what its **frontier** lets
+in: the `"Frontier"` of its `"CrisChannel"`. There is no implicit frontier.
+
+**Detect:** a `"Remotes"` in an `"AppIdentity"` section (a `ckonf.jsonc`, a test configuration) of an App that has the
+Cris channel (a reference to CK.AppIdentity.Cris, directly or through CK.AppIdentity.AuthCenter or another package),
+without a `"Frontier"` in its `"CrisChannel"` nor in a `"Defaults"` above it.
+
+**Do:** write the frontier once, in a "Defaults" above the remotes. In a central `ckonf.jsonc`, in the defaults of every
+App:
+
+```jsonc
+"Defaults": {
+  "App": {
+    "AppIdentity": { "Defaults": { "CrisChannel": { "Frontier": "AllExchangeable" } } }
+  }
+},
+```
+
+In the `"AppIdentity"` of one App: `"Defaults": { "CrisChannel": { "Frontier": "AllExchangeable" } }`. "AllExchangeable"
+is what the channel let in so far: every command that the party accepts from the remote (its exposure, and the System
+for an `[Internal]` one). A remote can be given less:
+
+```jsonc
+"Remotes": {
+  "Worker": { "CrisChannel": { "Frontier": [ "Acme.IProcessOrderCommand, Acme", "*, Acme.Reports" ] } }
+}
+```
+
+A frontier is "AllExchangeable", "None" (no command), the name of a frontier of the App (its `"Cris": { "Frontiers": {
+"Name": ... } }`), an assembly-qualified type, `"*, Assembly"` (the exchangeable types of an assembly but its `[Private]`
+commands and events), a list of them, or `{ "Types": [ ... ], "ExcludedTypes": [ ... ] }` (the exclusions win).
+
+The tests that run their applications with CK.Testing.Engine.AppIdentity.Cris (`RunningApplication`,
+`CreateCrisSenderApplicationAsync`, `CreateCrisListenerApplicationAsync`) have nothing to do: their remotes have
+"AllExchangeable".
+
+**Behavior:**
+- At build time (and when the configurator saves): a remote, or a remote template, without a frontier is an error
+  ("has the "CrisChannel" without a "Frontier""), so are a frontier that doesn't parse and an unknown name or type. A
+  command named in the frontier of a remote that the party doesn't accept from it is a warning.
+- The build compiles each frontier and burns the name of its filter in its place: the run time reads that name. A remote
+  declared at run time (an instance of a fleet, an enlisted party) has the frontier of its template or of a "Defaults"
+  above it; a remote without a compiled frontier is refused (an error, no channel).
+- What a remote sends is read with its frontier: a command outside it can't be read ("Unable to read the command."),
+  the inner command of a routed command too (with the frontier of the last hop). Each side advertises only the commands
+  of its frontier.
+- The `architecture.md` of the host has "The Cris channels": the frontiers, their accepted commands (from inside the
+  System and from outside), each remote with its frontier and the commands that it names and can't send. The
+  configurator shows them in "Its commands".
+
+**Check:** the build has no "without a "Frontier"" error; the `architecture.md` of a host whose party has remotes has
+"The Cris channels".
+
 ## The final checklist
 
 1. No package reference to a former name of U1 is left (a `CKDEPRECATED` error names it), no `CK.Engine.TypeCollector`
@@ -3329,3 +3385,5 @@ properties are declared `new`).
     every AuthCenter references the families of its login methods and lists the options that it uses: "Password",
     "Passkey", "Oidc", "Weak", "PasswordLost", "UserInvitation" (U39).
 40. The payload of every "Oidc" login provider implements `IOidcLoginPayload` (U40).
+41. Every remote of an App that has the Cris channel has a frontier, usually `"AppIdentity": { "Defaults": {
+    "CrisChannel": { "Frontier": "AllExchangeable" } } }` in the defaults of the Apps (U41).
