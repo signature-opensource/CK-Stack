@@ -3251,8 +3251,21 @@ in: the `"Frontier"` of its `"CrisChannel"`. There is no implicit frontier.
 Cris channel (a reference to CK.AppIdentity.Cris, directly or through CK.AppIdentity.AuthCenter or another package),
 without a `"Frontier"` in its `"CrisChannel"` nor in a `"Defaults"` above it.
 
-**Do:** write the frontier once, in a "Defaults" above the remotes. In a central `ckonf.jsonc`, in the defaults of every
-App:
+**Do:**
+
+The frontiers are compiled by the engine CK.AppIdentity.Cris.Engine (CK-AppIdentity-Transport, the version line of
+CK.AppIdentity.Cris), that CK.AppIdentity.Cris requires: every builder, or test project, whose App has the Cris channel
+references it, next to its other engines (otherwise the build fails: "The models require 1 engine(s) that can't be
+loaded: ... 'CK.AppIdentity.Cris.Engine', required by 'CK.AppIdentity.Cris'"):
+
+```xml
+<PackageReference Include="CK.AppIdentity.Cris.Engine" Version="..." />
+```
+
+A test project that uses CK.Testing.Engine.AppIdentity.Cris or CK.Testing.Engine.AppIdentity.AuthCenter has it through
+them.
+
+Write the frontier once, in a "Defaults" above the remotes. In a central `ckonf.jsonc`, in the defaults of every App:
 
 ```jsonc
 "Defaults": {
@@ -3294,8 +3307,8 @@ The tests that run their applications with CK.Testing.Engine.AppIdentity.Cris (`
   System and from outside), each remote with its frontier and the commands that it names and can't send. The
   configurator shows them in "Its commands".
 
-**Check:** the build has no "without a "Frontier"" error; the `architecture.md` of a host whose party has remotes has
-"The Cris channels".
+**Check:** the build has no "without a "Frontier"" error nor a missing CK.AppIdentity.Cris.Engine; the `architecture.md`
+of a host whose party has remotes has "The Cris channels".
 
 ## The final checklist
 
@@ -3385,5 +3398,6 @@ The tests that run their applications with CK.Testing.Engine.AppIdentity.Cris (`
     every AuthCenter references the families of its login methods and lists the options that it uses: "Password",
     "Passkey", "Oidc", "Weak", "PasswordLost", "UserInvitation" (U39).
 40. The payload of every "Oidc" login provider implements `IOidcLoginPayload` (U40).
-41. Every remote of an App that has the Cris channel has a frontier, usually `"AppIdentity": { "Defaults": {
+41. Every builder or test project whose App has the Cris channel references CK.AppIdentity.Cris.Engine (directly or
+    through a testing package), and every remote of such an App has a frontier, usually `"AppIdentity": { "Defaults": {
     "CrisChannel": { "Frontier": "AllExchangeable" } } }` in the defaults of the Apps (U41).
