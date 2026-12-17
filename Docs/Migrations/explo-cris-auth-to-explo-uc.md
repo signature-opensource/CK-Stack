@@ -3555,7 +3555,8 @@ the `TypeFilterName` of the TypeScript clients is gone.
    `[Internal]` command named in its frontier is an error (a glob skips them). Start with the assemblies of the commands
    in its previous `ck-gen` (`ck-gen/CK/...`): the build lists the commands that its packages need and that are missing.
    The remote login callback (`IRemoteLoginCallbackCommand`) is built by its endpoint: exclude it from a glob of
-   CK.IO.Authentication.
+   CK.IO.Authentication. A client whose `"Types"` restrict its type set lists the type of the feature, as for its other
+   client features (a key doesn't bring its feature in): `"CK.Cris.AspNet.CrisClientFeature, CK.Cris.AspNet"`.
 2. **A command in the `"Types"` of a client moves to its frontier:** the frontier brings its types (a Poco listed without
    TypeScript settings is a warning: "it is useless"). From the MiniApp of CK-Sample-AspNetAuth, whose `"Types"` lose
    `"CK.Sample.Front.IFrontInfoQCommand, Auth3.Front.App"`:
