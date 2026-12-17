@@ -12,6 +12,7 @@ The items are in the order a repository applies them:
   the run properties, the secrets.
 - **U22 to U41, the parties:** the "AppIdentity" section, the features and their options, the client features, the
   tenants and the fleets, the enlistment, the mail and the AuthCenter.
+- **U42, the TypeScript engine:** its targets are the TypeScript clients, the TypeScript aspect is gone.
 
 Each item has a **Detect** step (what to search for: it is meant to be scripted), the **Do** step, the **Behavior** (what
 changes at build time and at run time) and a **Check**. A new item (nothing to migrate) says it is new: apply it when
@@ -21,7 +22,7 @@ the repository wants the capability.
 
 | Id | Area | Breaking? |
 |---|---|---|
-| [U1](#u1-the-renamed-and-retired-packages) | The renamed and retired packages: `CK.Testing.Engine.*`, CK.TypeCache and CK.TypeSet; CK.Globalization.StObj, CK.AppIdentity.Configuration and CK.AppIdentity.Hosting retired (the identity of the host is generated code) | Yes (the package references, two namespaces, `AddApplicationIdentityServiceConfiguration`) |
+| [U1](#u1-the-renamed-and-retired-packages) | The renamed and retired packages: `CK.Testing.Engine.*`, CK.TypeCache and CK.TypeSet; CK.Globalization.StObj, CK.AppIdentity.Configuration, CK.AppIdentity.Hosting and CK.Cris.TypeScript retired (the identity of the host is generated code) | Yes (the package references, two namespaces, `AddApplicationIdentityServiceConfiguration`) |
 | [U2](#u2-pfeature-is-renamed-model) | "PFeature" is renamed "Model": `[IsModel]`, `[IsModelDefiner]`, `[RemoveModel]` | Yes (the `AssemblyInfo.cs` that use them) |
 | [U3](#u3-the-poco-type-system-the-union-types-and-ipocodirectory-are-gone-ckpocoengine) | The Poco type system: the union types and `IPocoDirectory` are gone, CK.Poco.Engine is locked before the code generation | Yes (code generators only) |
 | [U4](#u4-optionalalsoregistertypet) | `[OptionalAlsoRegisterType<T>]`: a type brings another one when it can | No (new) |
@@ -62,12 +63,13 @@ the repository wants the capability.
 | [U39](#u39-the-scheme-families-and-the-other-options-of-the-authcenter-are-opt-in-options) | The scheme families and the other options of the AuthCenter are opt-in options | Yes (the references of an AuthCenter, configuration) |
 | [U40](#u40-the-payload-of-the-oidc-login-provider-is-an-ioidcloginpayload) | The payload of the "Oidc" login provider is an `IOidcLoginPayload` | Yes (an "Oidc" login provider of its own) |
 | [U41](#u41-the-cris-channel-of-a-remote-has-a-frontier) | The Cris channel of a remote has a frontier: what the remote can make the party execute | Yes (configuration) |
+| [U42](#u42-the-typescript-clients-are-the-targets-the-typescript-aspect-is-gone) | The TypeScript clients are the targets of the TypeScript engine: the TypeScript aspect is gone, CK.Cris.TypeScript is retired | **Yes** (the tests that generate TypeScript, the TypeScript code generators) |
 
 ## U1. The renamed and retired packages
 
 "Engine" in a package name now means that the package generates and compiles C# code. The testing packages that run
 the engine are named `CK.Testing.Engine.*`; the cache of the types and the type sets, which generate nothing (a
-configuration tool can use them), lose "Engine". Four packages are retired.
+configuration tool can use them), lose "Engine". Five packages are retired.
 
 | Was (explo/cris-auth) | Is (explo/uc) | Repository, version line |
 |---|---|---|
@@ -83,6 +85,7 @@ configuration tool can use them), lose "Engine". Four packages are retired.
 | CK.Globalization.StObj (retired) | CK.Globalization.Abstractions (U16) | CK-Globalization-Engine, 4.0.0-0.uc |
 | CK.AppIdentity.Configuration (retired) | CK.AppIdentity.Abstractions (the configuration models of the parties, U22) | CK-AppIdentity, 3.0.0-0.uc |
 | CK.AppIdentity.Hosting (retired) | CK.AppIdentity (the `#Dev` folder; the identity of the host is initialized by the generated code: step 4) | CK-AppIdentity, 3.0.0-0.uc |
+| CK.Cris.TypeScript (retired) | CK.Cris.AspNet (the TypeScript of the commands, U42) | CK-Cris-TypeScript, 5.0.0-0.configurator |
 
 CK.Testing.AppIdentity and CK.Testing.AppIdentity.TransportLayer keep their names (they don't run the engine).
 
@@ -134,7 +137,7 @@ package reference.
 
 **Behavior:** the last version of CK.Testing.StObjEngine, CK.Testing.AspNetServer, CK.Testing.SqlServerEngine,
 CK.Testing.SqliteEngine, CK.Testing.TypeScriptEngine, CK.Testing.AppIdentity.Cris, CK.Globalization.StObj,
-CK.AppIdentity.Configuration and CK.AppIdentity.Hosting is a tombstone: a project that
+CK.AppIdentity.Configuration, CK.AppIdentity.Hosting and CK.Cris.TypeScript is a tombstone: a project that
 depends on it, directly or not, fails with a `CKDEPRECATED` error that names the replacement. The generated
 `jest.config.js` of the TypeScript tests changes its comment ("CK.Testing.Engine.TypeScript uses this"): a build impact
 to commit. The `#Dev` folder of a development solution (`#Dev/Start.ps1`, the manifests of the parties) comes with
@@ -2372,8 +2375,8 @@ section of a `DevRunningStatus.json`.
    `Client.Name`, `ClientFeature.Name` is the feature's: "Hosting"). `ClientInfo` and the
    `ClientDirectory` are gone (U29): the request path and the dev server port of a client are its web build's
    (`IWebAppBuild.RequestPath`, `IWebAppBuild.DevServerPort`), its facts the "TypeScript" feature's. `UseDist` is the run
-   time key `"Hosting:UseDist"` (Hosting's model, `HostingConfiguration`); `TypeScriptBinPathAspectConfiguration.UseDist`
-   is gone. `TypeScriptBinPathAspectConfiguration.RequestPath` can be set (it sets the `Kind`).
+   time key `"Hosting:UseDist"` (Hosting's model, `HostingConfiguration`); `TypeScriptBinPathAspectConfiguration` is
+   gone (U42).
 5. **A script that reads the running status:** the `Clients` section has no `Kind`: the default client application is
    the one whose `RequestPath` is `/`.
 
@@ -2451,8 +2454,8 @@ features of the client carry what the build computed.
    ```
 
 4. **A test that runs the engine without builder** lists `typeof( TypeScriptClientFeature )` and
-   `typeof( TypeScriptClientFeatureDriver )` in its map (no `ClientDirectory`, no `TypeScriptBinPathAspectConfiguration`
-   for the clients of a party) and configures what the build would burn. From CK-AppHost-Desktop's `DesktopNgAppTests`:
+   `typeof( TypeScriptClientFeatureDriver )` in its map (no `ClientDirectory`; a test that generates the TypeScript of a
+   client declares it: U42) and configures what the build would burn. From CK-AppHost-Desktop's `DesktopNgAppTests`:
 
    ```csharp
    c[$"Local:PartyClient:{name}:TypeScript:ProjectPath"] = project.StartsWith( TestHelper.TestProjectFolder )
@@ -2465,9 +2468,10 @@ features of the client carry what the build computed.
    ```
 
 **Behavior:**
-- **"TypeScript" is the build feature of a client:** the `TypeScriptAppBuilderContributor` (CK.TypeScript.Engine) makes
-  each client that declares it a `TypeScriptBinPathAspectConfiguration` of its App (its `ConfigurationPath`: the path of
-  its "TypeScript" section in the host's configuration, `AppIdentity:Local:PartyClient:{Name}:TypeScript`); the contributor of CK.TS.Angular.Engine completes it from the
+- **"TypeScript" is the build feature of a client:** the TypeScript engine makes each client that declares it a
+  TypeScript target of its App (U42), a `TypeScriptTargetConfiguration` (CK.TypeScript.Engine: the model of the client,
+  its `ConfigurationPath` is the path of its "TypeScript" section in the host's configuration,
+  `AppIdentity:Local:PartyClient:{Name}:TypeScript`); the engine of "NgApp" (CK.TS.Angular.Engine) completes it from the
   model of "NgApp" (`RequestPath`, `DevServerPort`: the client is then a client application). A client that declares
   `"NgApp"` without `"TypeScript"` is a build error ("... add "TypeScript": true (or its section) to the client."), as a
   client with two build features. The request path of "NgApp" starts with a `/`, is `/{kebab-name}` by default and is
@@ -3310,6 +3314,126 @@ The tests that run their applications with CK.Testing.Engine.AppIdentity.Cris (`
 **Check:** the build has no "without a "Frontier"" error nor a missing CK.AppIdentity.Cris.Engine; the `architecture.md`
 of a host whose party has remotes has "The Cris channels".
 
+## U42. The TypeScript clients are the targets: the TypeScript aspect is gone
+
+The TypeScript engine (CK.TypeScript.Engine) generates the clients of the party of an App that declare the "TypeScript"
+client feature (U29): the configuration of a target is the "TypeScript" section of its client, read by its model
+`TypeScriptClientConfiguration`. The engine aspect and its configuration objects are gone, with the settings that
+applied to the whole engine run.
+
+**Detect:**
+- In code: `TypeScriptAspectConfiguration`, `TypeScriptBinPathAspectConfiguration` (`EnsureAspect<...>`,
+  `AddOtherConfiguration`), `PascalCase`, `DeferFileSave`; a use of what `EnsureTypeScriptConfigurationAspect` returns
+  (`.TargetProjectPath`, `.Types`, `.ActiveCultures`, `.IntegrationMode`, `.AspectConfiguration`...).
+- In a TypeScript code generator: `ITypeScriptContextInitializer.BinPathConfiguration`,
+  `TypeScriptContext.BinPathConfiguration`, `TypeScriptContext.CodeContext`, `TypeScriptRoot.Memory`,
+  `TypeScriptRoot.PascalCase`, the static `TypeScriptRoot.ToIdentifier( name, pascalCase )`.
+- In a project: a reference to CK.Cris.TypeScript.
+
+**Do:**
+1. **The settings of the engine run are keys of each client:** `LibraryVersions`, `IgnoreVersionsBound` and
+   `GenerateDocumentation` (true by default) are keys of the "TypeScript" section of a client, with the other ones
+   (`TypeScriptClientConfiguration`, all `[Compile]`). `PascalCase` and `DeferFileSave` are gone: the generated names
+   are camel case, and the files are saved at the end of the run.
+2. **A test declares a client, not an aspect:** `EnsureTypeScriptConfigurationAspect( targetProjectPath, types )`
+   (CK.Testing.Engine.TypeScript) declares a party and its client "Client" in the configuration of the AppContext
+   (`App:AppIdentity:Local:PartyClient:Client`; the type set of the client lists the types) and returns the
+   `JsonObject` of its "TypeScript" section: set the keys of the client's model there. With a client name, it declares
+   another client (its `TypeFilterName` is `TypeScript{Name}`). `EnsureTypeScriptClient( name, types )` declares a client
+   without setting its target project. The `"App"` section of the configuration of the AppContext holds the client: a
+   test that also configures it adds its keys after the helper (assigning `"App"` replaces the client). From
+   CK-Ng-User-UserProfile's `UserPasswordLostTests`:
+
+   ```csharp
+   var tsConfig = configuration.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath,
+                                                                                  typeof( IGetUserProfileQCommand ),
+                                                                                  typeof( ISendForgotPasswordEmailCommand ),
+                                                                                  typeof( IRecoverPasswordCommand ),
+                                                                                  typeof( IO.User.UserPassword.ISetPasswordCommand ),
+                                                                                  typeof( IUserProfile ) );
+
+   tsConfig["ActiveCultures"] = new JsonArray( "fr" );
+   // (...)
+   configuration.EnsureAppContextConfiguration()["App"]!["Globalization"] = JsonNode.Parse( """{ "ActiveCultures": "fr" }""" );
+   ```
+
+   Two clients, from CK-Cris-TypeScript's `TypeFilterTests`:
+
+   ```csharp
+   // The default client ("TypeScript") exchanges the IPlainFilteredCommand.
+   configuration.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, typeof( IPlainFilteredCommand ) );
+   // The "Other" client ("TypeScriptOther") exchanges the IOtherFilteredCommand.
+   configuration.FirstBinPath.EnsureTypeScriptConfigurationAspect( "Other",
+                                                                   targetProjectPath.RemoveLastPart().AppendPart( targetProjectPath.LastPart + "_Other" ),
+                                                                   typeof( IOtherFilteredCommand ) );
+   ```
+
+3. **CK.Cris.TypeScript is retired (U1):** remove its reference. `TypeScriptCrisCommandGenerator` is in CK.Cris.AspNet,
+   the package of the "/.cris" endpoint, that it brings (`[AlsoRegisterType<CrisAspNetService>]`). The last version of
+   CK.Cris.TypeScript is a tombstone: a project that depends on it fails to build (`CKDEPRECATED`). A
+   `[assembly: PreserveAssemblyReference( typeof( CK.Cris.TypeScriptCrisCommandGenerator ) )]` still compiles: it
+   preserves the reference to CK.Cris.AspNet (CK-Observable-Domain's `CK.Observable.SignalRWatcher` keeps it).
+4. **A TypeScript code generator** reads the configuration of its client with `ITypeScriptContextInitializer.Configuration`
+   and `TypeScriptContext.Configuration` (`TypeScriptTargetConfiguration`, CK.TypeScript.Engine) instead of
+   `BinPathConfiguration`. `TypeScriptRoot.ToIdentifier( name )` is camel case (`TypeScriptRoot.PascalCase` and the static
+   overload are gone). `TypeScriptContext.CodeContext` and `TypeScriptRoot.Memory` are gone: a generator that needs
+   an engine service is created by an engine handler (an `EngineAttributeImpl`, CK.Engine.ReaDI) that takes it and adds
+   the generator to the `TypeScriptInitializer` of the client. The handler runs in the clients whose type set contains
+   its decorated type. From CK-TS-Angular (`CKGenAppModule` in CK.TS.Angular, its engine in CK.TS.Angular.Engine):
+
+   ```csharp
+   [AngularCodeGenerator]
+   public static class CKGenAppModule
+   {
+   ```
+
+   ```csharp
+   public sealed class AngularCodeGeneratorAttribute : EngineAttribute
+   {
+       public AngularCodeGeneratorAttribute()
+           : base( "CK.TS.Angular.Engine.AngularCodeGeneratorImpl, CK.TS.Angular.Engine" )
+       {
+       }
+   }
+   ```
+
+   ```csharp
+   [ReaDI]
+   public partial class AngularCodeGeneratorImpl : EngineAttributeImpl<ICachedType, AngularCodeGeneratorAttribute>
+   {
+       [ReaDI]
+       public void AddAngularGenerator( IActivityMonitor monitor, TypeScriptGenContext target, TypeScriptInitializer initializer )
+       {
+           if( initializer.Configuration.IntegrationMode != CKGenIntegrationMode.Inline )
+           {
+               monitor.Error( $"Angular application requires Inline IntegrationMode. '{initializer.Configuration}' mode is not supported." );
+               return;
+           }
+           initializer.AddGlobalGenerator( new AngularCodeGen() );
+       }
+   ```
+
+   A generator that needs nothing more can stay an `ITSCodeGeneratorFactory` of a type (`[ContextBoundDelegation]`).
+
+**Behavior:**
+- **The targets are the TypeScript clients:** each client of the party of an App that declares "TypeScript" is
+  generated, with the members of its type set: a type that its type set excludes is ignored, with its TypeScript
+  attributes. The TypeScript packages of a client are selected among them (CK.TypeScript's README: "Selecting the
+  packages of a client").
+- **The TypeScript space of an App** is its TypeScript packages and groups and the abstractions that they implement: a
+  relation of a TypeScript package (`[Requires]`, `[Children]`, `[AlsoRegisterType]`...) to another resource group (an
+  option, a party component) is ignored, it belongs to another space. It failed the selection ("... that is not a
+  candidate package").
+- **A resource space ignores a type that a package also registers when it is not a resource group** (CK.ResourceSpace):
+  it is registered for the other engines. It was registered as a package of the space, and failed.
+- **`[CrisRoute<T>]` brings the `CrisAspNetService`** that serves the route: an App that declares a route has the
+  "/.cris" endpoint.
+
+**Check:** no `TypeScriptAspectConfiguration`, `TypeScriptBinPathAspectConfiguration`, `PascalCase`, `DeferFileSave`
+nor CK.Cris.TypeScript reference is left; the engine runs and the `ck-gen` of the clients is unchanged. CK-TypeScript,
+CK-TS-Angular, CK-Cris-TypeScript, CK-Ng-SiteMap, CK-Observable-Domain and CK-Ng-User-UserProfile are migrated this
+way.
+
 ## The final checklist
 
 1. No package reference to a former name of U1 is left (a `CKDEPRECATED` error names it), no `CK.Engine.TypeCollector`
@@ -3401,3 +3525,7 @@ of a host whose party has remotes has "The Cris channels".
 41. Every builder or test project whose App has the Cris channel references CK.AppIdentity.Cris.Engine (directly or
     through a testing package), and every remote of such an App has a frontier, usually `"AppIdentity": { "Defaults": {
     "CrisChannel": { "Frontier": "AllExchangeable" } } }` in the defaults of the Apps (U41).
+42. No `TypeScriptAspectConfiguration`, `TypeScriptBinPathAspectConfiguration`, `PascalCase`, `DeferFileSave` nor
+    CK.Cris.TypeScript reference is left; a test that generates TypeScript declares its client and sets the keys of
+    the client's model on the section that `EnsureTypeScriptConfigurationAspect` returns; a TypeScript code generator
+    reads `Configuration` (U42).
