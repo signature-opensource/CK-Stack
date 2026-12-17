@@ -3568,7 +3568,9 @@ the `TypeFilterName` of the TypeScript clients is gone.
    (`CrisClientFeature.FilterName`).
 4. **A raw request to "/.cris" or "/.cris/auth" names the filter of its client:** `/.cris?TypeFilterName=Client:App`
    (it was `TypeScriptApp`). The generated `HttpCrisEndpoint` adds it: its constructor has no `typeFilterName` parameter
-   (`new HttpCrisEndpoint( axios, crisEndpointUrl? )`).
+   (`new HttpCrisEndpoint( axios, crisEndpointUrl? )`). A .NET sender is not a client application: CK.Cris.HttpSender
+   names "AllExchangeable" on "/.cris/auth" (nothing to do), and a middleware of your own that reads such requests calls
+   `CrisAspNetService.HandleRequestAsync( ..., acceptAllExchangeable: true )`.
 5. **A package that registers commands for the TypeScript of its clients** uses `[RegisterTypeScriptType]` (they must
    be in the frontier of the client); `[TypeScriptType]` on a Poco only carries its TypeScript settings. From
    CK-Observable-Domain's `ObservableSignalRPackage`:
@@ -3600,8 +3602,9 @@ the `TypeFilterName` of the TypeScript clients is gone.
   set: a type that a package registers outside it is an error ("The Poco type '...' is registered by ... but it is not
   in the Cris frontier of the client '...'. Add "*, Assembly" (or the type) to the "Cris:Frontier" of the client ...").
 - At run time, "/.cris" and "/.cris/auth" read a request with the filter of its client: a missing `TypeFilterName`, or
-  one that is not the filter of a client, is a 400 Bad Request; a command outside the frontier of the client can't be
-  read. "/.cris/net" (the .NET clients) and the WebApi routes are unchanged.
+  one that is not the filter of a client, is a 400 Bad Request ("/.cris/auth" also accepts "AllExchangeable", that the
+  .NET senders name); a command outside the frontier of the client can't be read. "/.cris/net" (the .NET clients) and
+  the WebApi routes are unchanged.
 - The `architecture.md` of the host has "The Cris clients": each client, its frontier, its filter and its commands.
   The configurator shows them in "Its commands", and the clients that can send each command.
 
