@@ -14,6 +14,7 @@ The items are in the order a repository applies them:
   tenants and the fleets, the enlistment, the mail and the AuthCenter.
 - **U42, the TypeScript engine:** its targets are the TypeScript clients, the TypeScript aspect is gone, the TypeScript
   attributes are engine attributes.
+- **U43, the client applications of "/.cris":** each one has a Cris frontier.
 
 Each item has a **Detect** step (what to search for: it is meant to be scripted), the **Do** step, the **Behavior** (what
 changes at build time and at run time) and a **Check**. A new item (nothing to migrate) says it is new: apply it when
@@ -65,6 +66,7 @@ the repository wants the capability.
 | [U40](#u40-the-payload-of-the-oidc-login-provider-is-an-ioidcloginpayload) | The payload of the "Oidc" login provider is an `IOidcLoginPayload` | Yes (an "Oidc" login provider of its own) |
 | [U41](#u41-the-cris-channel-of-a-remote-has-a-frontier) | The Cris channel of a remote has a frontier: what the remote can make the party execute | Yes (configuration) |
 | [U42](#u42-the-typescript-clients-are-the-targets-the-typescript-aspect-is-gone) | The TypeScript clients are the targets of the TypeScript engine: the TypeScript aspect is gone, CK.Cris.TypeScript is retired, the TypeScript attributes are engine attributes | **Yes** (the tests that generate TypeScript, the TypeScript code generators, the TypeScript package specializations and extensions) |
+| [U43](#u43-a-client-application-has-a-cris-frontier) | A client application has a Cris frontier: what it can send to "/.cris"; the `TypeFilterName` of the TypeScript clients is gone | Yes (configuration, raw requests) |
 
 ## U1. The renamed and retired packages
 
@@ -459,7 +461,7 @@ one (the generated files of the builders, the configurator, `ckli deps update`):
      the `<TypeScript>` become the keys of its model (`TypeScriptClientConfiguration`, all `[Compile]`: U18):
      `TargetProjectPath`, `DefaultTypeScriptVersion`, `IntegrationMode`, `InstallYarn`, `GitIgnoreCKGenFolder`,
      `AutoInstallJest`, `EnableTSProjectReferences`, `DefaultCulture`, `ActiveCultures` (a string or an array),
-     `TypeFilterName`, the list `Barrels` and the TypeScript settings of types
+     the list `Barrels` and the TypeScript settings of types
      (`"Types": [ { "Name": "...", "TypeName": "..." } ]`). Without any of them: `"TypeScript": true`;
    - **its framework, `"NgApp"`** (an Angular application, CK.TS.Angular; it requires `"TypeScript"`): its web build, its
      model `NgAppConfiguration` (`[Compile]`). `Kind="DefaultApp"` becomes `"RequestPath": "/"` (an `App` needs nothing:
@@ -2370,7 +2372,7 @@ section of a `DevRunningStatus.json`.
    `ClientFeature.GetOption<T>()`. An option takes its model in its constructor (U27). `TypeScriptClientOption`
    becomes `HostingClientOption`, and `StaticFilesOption` is an option of the "Hosting" feature.
 4. **`TypeScriptClient` becomes three features:** `TypeScriptClientFeature` (CK.TypeScript, "TypeScript": `ProjectPath`,
-   `TypeFilterName`, `Facts`, see U29), `NgAppClientFeature` (CK.TS.Angular, "NgApp": the web build `IWebAppBuild`, its
+   `Facts`, see U29), `NgAppClientFeature` (CK.TS.Angular, "NgApp": the web build `IWebAppBuild`, its
    `ProjectPath`, `OutputPath`, `RequestPath` and `DevServerPort`) and `HostingClientFeature` (CK.TS.AspNet.Clients,
    "Hosting": `RequestPath`, `DevServerPort`, `UseDist`, `StaticFiles`, `Build`; the name of the client is
    `Client.Name`, `ClientFeature.Name` is the feature's: "Hosting"). `ClientInfo` and the
@@ -2405,7 +2407,7 @@ features of the client carry what the build computed.
 **Detect:**
 - In a `ckonf.jsonc` (or a test configuration): a client with `"NgApp"` and without `"TypeScript"`; a TypeScript key
   (`TargetProjectPath`, `DefaultTypeScriptVersion`, `IntegrationMode`, `InstallYarn`, `GitIgnoreCKGenFolder`,
-  `AutoInstallJest`, `EnableTSProjectReferences`, `DefaultCulture`, `ActiveCultures`, `TypeFilterName`, `Barrels`,
+  `AutoInstallJest`, `EnableTSProjectReferences`, `DefaultCulture`, `ActiveCultures`, `Barrels`,
   `Types`) outside a `"TypeScript"` section; a client `"Types"` that lists
   `"CK.TS.Angular.NgAppClientFeature, CK.TS.Angular"` without `"CK.TypeScript.TypeScriptClientFeature, CK.TypeScript"`.
 - In code: `ClientInfo`, `ClientDirectory`, `ITypeScriptFramework.Info`, `NgAppClientFeature.Info`,
@@ -2441,7 +2443,7 @@ features of the client carry what the build computed.
 2. **The code that read a `ClientInfo`** reads the features of the client: its web build, `IWebAppBuild`
    (CK.AppIdentity.PartyClient: `ProjectPath`, `OutputPath`, `RequestPath`, `DevServerPort`, `GetDevServerStart`), its
    hosting, `HostingClientFeature` (`RequestPath`, `DevServerPort`, `UseDist`, `StaticFiles`, `Build`), its
-   TypeScript, `TypeScriptClientFeature` (`ProjectPath`, `TypeFilterName`, `Facts`, `Model`). The client applications
+   TypeScript, `TypeScriptClientFeature` (`ProjectPath`, `Facts`, `Model`). The client applications
    that the publication of a host builds are in its `$StObjGen/Clients.props`, written by the TypeScript engine.
 3. **A web build of your own** (an `IWebAppBuild`) implements `RequestPath` and `DevServerPort`. From CK.TS.Angular's
    `NgAppClientFeature`:
@@ -2481,8 +2483,8 @@ features of the client carry what the build computed.
   when it is under it) and its `Facts` (the union of the `[PartyClientFact]` of its selected TypeScript packages), burnt
   in the generated code by an engine handler of CK.TypeScript.Engine (`[TypeScriptClients]` on
   `TypeScriptClientFeatureDriver`). Configuring them in a `ckonf.jsonc` is a build error ("can't be configured: the
-  engine computes it"). At run time, `TypeScriptClientFeature.ProjectPath` is `Clients/{Name}` when it is unknown,
-  `TypeFilterName` is `TypeScript{Name}` by default, and the `Facts` are contributed to the description of the client.
+  engine computes it"). At run time, `TypeScriptClientFeature.ProjectPath` is `Clients/{Name}` when it is unknown, and
+  the `Facts` are contributed to the description of the client.
 - `ITypeScriptFramework` (CK.TypeScript) has no member: it is the `[IsSingle]` abstraction of the framework of a client.
   `NgAppClientFeature.ProjectPath` is the one of the "TypeScript" feature, its `OutputPath` is
   `dist/{project folder}/browser`.
@@ -3344,7 +3346,7 @@ applied to the whole engine run.
    (CK.Testing.Engine.TypeScript) declares a party and its client "Client" in the configuration of the AppContext
    (`App:AppIdentity:Local:PartyClient:Client`; the type set of the client lists the types) and returns the
    `JsonObject` of its "TypeScript" section: set the keys of the client's model there. With a client name, it declares
-   another client (its `TypeFilterName` is `TypeScript{Name}`). `EnsureTypeScriptClient( name, types )` declares a client
+   another client. `EnsureTypeScriptClient( name, types )` declares a client
    without setting its target project. The `"App"` section of the configuration of the AppContext holds the client: a
    test that also configures it adds its keys after the helper (assigning `"App"` replaces the client). From
    CK-Ng-User-UserProfile's `UserPasswordLostTests`:
@@ -3365,17 +3367,18 @@ applied to the whole engine run.
    Two clients, from CK-Cris-TypeScript's `TypeFilterTests`:
 
    ```csharp
-   // The default client ("TypeScript") exchanges the IPlainFilteredCommand.
-   configuration.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath, typeof( IPlainFilteredCommand ) );
-   // The "Other" client ("TypeScriptOther") exchanges the IOtherFilteredCommand.
-   configuration.FirstBinPath.EnsureTypeScriptConfigurationAspect( "Other",
-                                                                   targetProjectPath.RemoveLastPart().AppendPart( targetProjectPath.LastPart + "_Other" ),
-                                                                   typeof( IOtherFilteredCommand ) );
+   // The default client ("Client:Client") exchanges the IPlainFilteredCommand.
+   configuration.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath ).EnsureCrisFrontier( typeof( IPlainFilteredCommand ) );
+   // The "Other" client ("Client:Other") exchanges the IOtherFilteredCommand.
+   configuration.FirstBinPath.EnsureTypeScriptConfigurationAspect( "Other", targetProjectPath.RemoveLastPart().AppendPart( targetProjectPath.LastPart + "_Other" ) )
+                             .EnsureCrisFrontier( typeof( IOtherFilteredCommand ) );
    ```
 
+   The Poco types of a client that gets the TypeScript of the Cris commands are its Cris frontier (U43).
+
 3. **CK.Cris.TypeScript is retired (U1):** remove its reference. `TypeScriptCrisCommandGenerator` is in CK.Cris.AspNet,
-   the package of the "/.cris" endpoint, that it brings (`[AlsoRegisterType<CrisAspNetService>]`). The last version of
-   CK.Cris.TypeScript is a tombstone: a project that depends on it fails to build (`CKDEPRECATED`). A
+   the package of the "/.cris" endpoint, that it brings (`[AlsoRegisterType<CrisAspNetService, CrisClientFeatureDriver>]`).
+   The last version of CK.Cris.TypeScript is a tombstone: a project that depends on it fails to build (`CKDEPRECATED`). A
    `[assembly: PreserveAssemblyReference( typeof( CK.Cris.TypeScriptCrisCommandGenerator ) )]` still compiles: it
    preserves the reference to CK.Cris.AspNet (CK-Observable-Domain's `CK.Observable.SignalRWatcher` keeps it).
 4. **A TypeScript code generator** reads the configuration of its client with `ITypeScriptContextInitializer.Configuration`
@@ -3512,6 +3515,98 @@ applied to the whole engine run.
 CK-TS-Angular, CK-Cris-TypeScript, CK-Ng-SiteMap, CK-Observable-Domain and CK-Ng-User-UserProfile are migrated this
 way.
 
+## U43. A client application has a Cris frontier
+
+A client application (a client of the party of an App) sends to the "/.cris" endpoints of its host only what its
+**frontier** lets out: the `"Frontier"` of its `"Cris"` client feature (`CrisClientFeature`, CK.Cris.AspNet,
+CK-Cris-TypeScript). Its requests are read with it: their filter is `"Client:{Name}"`. There is no implicit frontier, and
+the `TypeFilterName` of the TypeScript clients is gone.
+
+**Detect:**
+- In a `ckonf.jsonc` (or a test configuration): a client with `"TypeScript"` in an App that has CK.Cris.AspNet (the
+  "/.cris" endpoint, directly or through a package like CK.Ng.Cris.AspNet), without `"Cris": { "Frontier": ... }`; a
+  `"TypeFilterName"` in a `"TypeScript"` section; a Cris command in the `"Types"` of a client.
+- In code: `TypeFilterName` on `TypeScriptClientConfiguration`, `TypeScriptClientFeature` or
+  `TypeScriptTargetConfiguration`; a raw request to "/.cris" or "/.cris/auth" whose `TypeFilterName` is `TypeScript...`
+  or missing; in TypeScript, a `new HttpCrisEndpoint( axios, url, typeFilterName )`.
+- In a test: `EnsureTypeScriptConfigurationAspect` or `EnsureTypeScriptClient` whose App has CK.Cris.AspNet, without
+  `EnsureCrisFrontier`.
+
+**Do:**
+1. **Give each client a frontier**, next to its "TypeScript". From the App of the Admin of CK-Sample-AspNetAuth:
+
+   ```jsonc
+   "PartyClient": {
+     "App": {
+       "TypeScript": true, "NgApp": { "RequestPath": "/", "DevServerPort": 4300 }, "Hosting": true,
+       "Cris": {
+         "Frontier": {
+           "Types": [ "*, CK.IO.Actor", "*, CK.IO.UserProfile", "*, CK.IO.AppIdentity.Enlistment", ... ],
+           "ExcludedTypes": [ "CK.IO.Authentication.IRemoteLoginCallbackCommand, CK.IO.Authentication" ]
+         }
+       }
+     }
+   }
+   ```
+
+   The syntax is the one of the frontier of a remote (U41): "AllExchangeable" (every public command of the App), "None"
+   (no command: the protocol only), the name of a frontier of the App, an assembly-qualified type, `"*, Assembly"`, a
+   list of them, or `{ "Types": [ ... ], "ExcludedTypes": [ ... ] }`. A client sends the public commands only: an
+   `[Internal]` command named in its frontier is an error (a glob skips them). Start with the assemblies of the commands
+   in its previous `ck-gen` (`ck-gen/CK/...`): the build lists the commands that its packages need and that are missing.
+   The remote login callback (`IRemoteLoginCallbackCommand`) is built by its endpoint: exclude it from a glob of
+   CK.IO.Authentication.
+2. **A command in the `"Types"` of a client moves to its frontier:** the frontier brings its types (a Poco listed without
+   TypeScript settings is a warning: "it is useless"). From the MiniApp of CK-Sample-AspNetAuth, whose `"Types"` lose
+   `"CK.Sample.Front.IFrontInfoQCommand, Auth3.Front.App"`:
+
+   ```jsonc
+   "Cris": { "Frontier": "CK.Sample.Front.IFrontInfoQCommand, Auth3.Front.App" }
+   ```
+
+3. **Remove the `"TypeFilterName"` of a "TypeScript" section:** the filter of a client is `"Client:{Name}"`
+   (`CrisClientFeature.FilterName`).
+4. **A raw request to "/.cris" or "/.cris/auth" names the filter of its client:** `/.cris?TypeFilterName=Client:App`
+   (it was `TypeScriptApp`). The generated `HttpCrisEndpoint` adds it: its constructor has no `typeFilterName` parameter
+   (`new HttpCrisEndpoint( axios, crisEndpointUrl? )`).
+5. **A package that registers commands for the TypeScript of its clients** uses `[RegisterTypeScriptType]` (they must
+   be in the frontier of the client); `[TypeScriptType]` on a Poco only carries its TypeScript settings. From
+   CK-Observable-Domain's `ObservableSignalRPackage`:
+
+   ```csharp
+   [RegisterTypeScriptType( typeof( ISignalRObservableWatcherStartOrRestartCommand ) )]
+   ```
+
+6. **A test whose App has CK.Cris.AspNet** gives its client a frontier with `EnsureCrisFrontier`
+   (CK.Testing.Engine.TypeScript) on the section that `EnsureTypeScriptConfigurationAspect` returns: without argument,
+   "AllExchangeable"; otherwise frontier entries (strings) or types. It removes the Pocos that the `"Types"` of the
+   client list without TypeScript settings, and burns the `[Compile]` value as the App builder does. The raw requests
+   of the test name `"Client:Client"` (the default client is "Client"). From CK-Cris-TypeScript's `TypeFilterTests`:
+
+   ```csharp
+   // The default client ("Client:Client") exchanges the IPlainFilteredCommand.
+   configuration.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath ).EnsureCrisFrontier( typeof( IPlainFilteredCommand ) );
+   ```
+
+**Behavior:**
+- At build time (and when the configurator saves): a client of an App that has CK.Cris.AspNet without a frontier is an
+  error (`"...:Cris" has no "Frontier": there is no implicit frontier ...`); so are a frontier that doesn't parse, an
+  unknown name or type and a named `[Internal]` command. A client served by its host (`"Hosting"`) with
+  "AllExchangeable" is a warning ("Name the commands that it sends").
+- The engine compiles each frontier (CK.Cris.AspNet.Engine) into the type set of its client: its public commands and
+  their types, and the protocol of "/.cris" (`ICrisCallResult`, `ICrisResultError`, `IAmbientValues`,
+  `IAmbientValuesCollectCommand`). It burns the name of its filter in its place. The TypeScript of the client is this
+  set: a type that a package registers outside it is an error ("The Poco type '...' is registered by ... but it is not
+  in the Cris frontier of the client '...'. Add "*, Assembly" (or the type) to the "Cris:Frontier" of the client ...").
+- At run time, "/.cris" and "/.cris/auth" read a request with the filter of its client: a missing `TypeFilterName`, or
+  one that is not the filter of a client, is a 400 Bad Request; a command outside the frontier of the client can't be
+  read. "/.cris/net" (the .NET clients) and the WebApi routes are unchanged.
+- The `architecture.md` of the host has "The Cris clients": each client, its frontier, its filter and its commands.
+  The configurator shows them in "Its commands", and the clients that can send each command.
+
+**Check:** no `"TypeFilterName"` is left in a "TypeScript" section; the build has no frontier error; the raw requests
+name `"Client:{Name}"`; the `architecture.md` of a host that serves "/.cris" has "The Cris clients".
+
 ## The final checklist
 
 1. No package reference to a former name of U1 is left (a `CKDEPRECATED` error names it), no `CK.Engine.TypeCollector`
@@ -3608,3 +3703,6 @@ way.
     the client's model on the section that `EnsureTypeScriptConfigurationAspect` returns; a TypeScript code generator
     reads `Configuration`; a global generator is added by an engine handler; a TypeScript attribute implementation has
     no constructor and carries `[ReaDI]` when it is a package specialization or an extension (U42).
+43. Every client of an App that has CK.Cris.AspNet has a `"Cris": { "Frontier": ... }` (`EnsureCrisFrontier` in a
+    test), no `"TypeFilterName"` is left in a "TypeScript" section, and the raw requests to "/.cris" name the filter of
+    their client, `"Client:{Name}"` (U43).
