@@ -3595,7 +3595,8 @@ the `TypeFilterName` of the TypeScript clients is gone.
   "AllExchangeable" is a warning ("Name the commands that it sends").
 - The engine compiles each frontier (CK.Cris.AspNet.Engine) into the type set of its client: its public commands and
   their types, and the protocol of "/.cris" (`ICrisCallResult`, `ICrisResultError`, `IAmbientValues`,
-  `IAmbientValuesCollectCommand`). It burns the name of its filter in its place. The TypeScript of the client is this
+  `IAmbientValuesCollectCommand`, and `UserMessageLevel` when a package registers it). It burns the name of its filter
+  in its place. The TypeScript of the client is this
   set: a type that a package registers outside it is an error ("The Poco type '...' is registered by ... but it is not
   in the Cris frontier of the client '...'. Add "*, Assembly" (or the type) to the "Cris:Frontier" of the client ...").
 - At run time, "/.cris" and "/.cris/auth" read a request with the filter of its client: a missing `TypeFilterName`, or
