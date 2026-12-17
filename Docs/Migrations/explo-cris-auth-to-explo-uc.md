@@ -12,7 +12,8 @@ The items are in the order a repository applies them:
   the run properties, the secrets.
 - **U22 to U41, the parties:** the "AppIdentity" section, the features and their options, the client features, the
   tenants and the fleets, the enlistment, the mail and the AuthCenter.
-- **U42, the TypeScript engine:** its targets are the TypeScript clients, the TypeScript aspect is gone.
+- **U42, the TypeScript engine:** its targets are the TypeScript clients, the TypeScript aspect is gone, the TypeScript
+  attributes are engine attributes.
 
 Each item has a **Detect** step (what to search for: it is meant to be scripted), the **Do** step, the **Behavior** (what
 changes at build time and at run time) and a **Check**. A new item (nothing to migrate) says it is new: apply it when
@@ -63,7 +64,7 @@ the repository wants the capability.
 | [U39](#u39-the-scheme-families-and-the-other-options-of-the-authcenter-are-opt-in-options) | The scheme families and the other options of the AuthCenter are opt-in options | Yes (the references of an AuthCenter, configuration) |
 | [U40](#u40-the-payload-of-the-oidc-login-provider-is-an-ioidcloginpayload) | The payload of the "Oidc" login provider is an `IOidcLoginPayload` | Yes (an "Oidc" login provider of its own) |
 | [U41](#u41-the-cris-channel-of-a-remote-has-a-frontier) | The Cris channel of a remote has a frontier: what the remote can make the party execute | Yes (configuration) |
-| [U42](#u42-the-typescript-clients-are-the-targets-the-typescript-aspect-is-gone) | The TypeScript clients are the targets of the TypeScript engine: the TypeScript aspect is gone, CK.Cris.TypeScript is retired | **Yes** (the tests that generate TypeScript, the TypeScript code generators) |
+| [U42](#u42-the-typescript-clients-are-the-targets-the-typescript-aspect-is-gone) | The TypeScript clients are the targets of the TypeScript engine: the TypeScript aspect is gone, CK.Cris.TypeScript is retired, the TypeScript attributes are engine attributes | **Yes** (the tests that generate TypeScript, the TypeScript code generators, the TypeScript package specializations and extensions) |
 
 ## U1. The renamed and retired packages
 
@@ -3328,6 +3329,10 @@ applied to the whole engine run.
 - In a TypeScript code generator: `ITypeScriptContextInitializer.BinPathConfiguration`,
   `TypeScriptContext.BinPathConfiguration`, `TypeScriptContext.CodeContext`, `TypeScriptRoot.Memory`,
   `TypeScriptRoot.PascalCase`, the static `TypeScriptRoot.ToIdentifier( name, pascalCase )`.
+- In a TypeScript engine: `ITSCodeGeneratorFactory`, `ITSCodeGeneratorAutoDiscovery`, the non generic
+  `TypeScriptGroupOrPackageAttributeImplExtension`, `OnResSpaceAvailable`, a constructor `( IActivityMonitor monitor, ...,
+  Type type )` or `( ... attr, Type type )` in an implementation of a TypeScript attribute; a TypeScript attribute that
+  derives from `ContextBoundDelegationAttribute`.
 - In a project: a reference to CK.Cris.TypeScript.
 
 **Do:**
@@ -3413,7 +3418,72 @@ applied to the whole engine run.
        }
    ```
 
-   A generator that needs nothing more can stay an `ITSCodeGeneratorFactory` of a type (`[ContextBoundDelegation]`).
+   `ITSCodeGeneratorFactory` is gone: a global generator is always added by an engine handler, even one that needs
+   nothing more than the initializer.
+5. **A TypeScript attribute is an engine attribute, its implementation an engine attribute implementation**
+   (`EngineAttributeImpl`, CK.TypeCache): its constructor takes nothing, and what the constructor checked moves to
+   `protected override bool OnInitialized( IActivityMonitor monitor )`, which calls the base first and returns false on
+   error. A specialization of `[TypeScriptPackage]`, `[TypeScriptGroup]` or `[TypeScriptType]` keeps its base attribute
+   (`[TypeScriptPackage]` and `[TypeScriptGroup]` are `EngineAttribute`, `ITypeScriptGroupOrPackageAttribute`).
+   - **A package specialization** (`TypeScriptGroupOrPackageAttributeImpl`) carries `[ReaDI]` on its class: it is an
+     engine handler, and `[ReaDI]` is not inherited. The hooks `OnCreateResPackageDescriptor` and `OnResPackageAvailable`
+     keep their signatures; `OnResSpaceAvailable` is gone. From CK-TS-Angular's `NgModuleAttributeImpl`:
+
+     ```csharp
+     [ReaDI]
+     public class NgModuleAttributeImpl : TypeScriptGroupOrPackageAttributeImpl
+     {
+         string _kebabName = string.Empty;
+
+         protected override bool OnInitialized( IActivityMonitor monitor )
+         {
+             bool success = base.OnInitialized( monitor );
+             var type = DecoratedType;
+             if( !typeof( NgModule ).IsAssignableFrom( type ) )
+             {
+                 monitor.Error( $"[NgModule] can only decorate a NgModule: '{type:N}' is not a NgModule." );
+                 success = false;
+             }
+             success &= NgComponentAttributeImpl.CheckComponentName( monitor, type, "Module", out _kebabName, out _ );
+             SetTypeScriptFolder( TypeScriptFolder.AppendPart( _kebabName ) );
+             return success;
+         }
+     ```
+
+   - **An extension of a package** (the attribute was a `ContextBoundDelegationAttribute`) is a
+     `ChildEngineAttribute<ITypeScriptGroupOrPackageAttribute>` declared after the package's attribute. Its
+     implementation derives from `TypeScriptGroupOrPackageAttributeImplExtension<TAttr>` (its `Attribute` is typed:
+     remove the `new Attribute` property) and carries `[ReaDI]`. From CK-TS-Angular's `[NgProvider]`:
+
+     ```csharp
+     [AttributeUsage( AttributeTargets.Class, AllowMultiple = true, Inherited = false )]
+     public sealed class NgProviderAttribute : ChildEngineAttribute<ITypeScriptGroupOrPackageAttribute>
+     {
+         public NgProviderAttribute( string providerCode, string? sourceNameSuffix = null )
+             : base( "CK.TS.Angular.Engine.NgProviderAttributeImpl, CK.TS.Angular.Engine" )
+     ```
+
+     ```csharp
+     [ReaDI]
+     public partial class NgProviderAttributeImpl : TypeScriptGroupOrPackageAttributeImplExtension<NgProviderAttribute>
+     {
+         /// <inheritdoc/>
+         protected override bool OnResPackageAvailable( IActivityMonitor monitor,
+                                                        TypeScriptContext context,
+                                                        TypeScriptGroupOrPackageAttributeImpl tsPackage,
+                                                        ResSpaceData spaceData,
+                                                        ResPackage package )
+         {
+             var angular = context.GetAngularCodeGen();
+             var source = Type.ToCSharpName() + Attribute.SourceNameSuffix;
+             angular.AddNgProvider( Attribute.ProviderCode, source );
+             return true;
+         }
+     }
+     ```
+
+   - **A `[TypeScriptType]` specialization**'s implementation derives from `TypeScriptTypeAttributeImpl` (an
+     `EngineAttributeImpl`, not a handler: its `Type` is the decorated type) and can implement `ITSCodeGeneratorType`.
 
 **Behavior:**
 - **The targets are the TypeScript clients:** each client of the party of an App that declares "TypeScript" is
@@ -3428,9 +3498,17 @@ applied to the whole engine run.
   it is registered for the other engines. It was registered as a package of the space, and failed.
 - **`[CrisRoute<T>]` brings the `CrisAspNetService`** that serves the route: an App that declares a route has the
   "/.cris" endpoint.
+- **The code of the packages follows the resource space:** the packages and their extensions generate their code in the
+  order of the space (a package after the packages it requires), the order of the Angular providers of
+  `CKGenAppModule.Providers` included. It was the order of their registration.
+- **The global generators are added in the order of their engine handlers** (by the name of their decorated type).
+- **A legacy TypeScript attribute implementation is no longer read:** a `[ContextBoundDelegation]` TypeScript generator
+  or package extension is silently ignored.
+- **A package specialization or an extension whose class lacks `[ReaDI]` fails the build** ("must carry [ReaDI]"), and
+  so does an extension declared before its package's attribute (the type cache: its parent attribute is missing).
 
-**Check:** no `TypeScriptAspectConfiguration`, `TypeScriptBinPathAspectConfiguration`, `PascalCase`, `DeferFileSave`
-nor CK.Cris.TypeScript reference is left; the engine runs and the `ck-gen` of the clients is unchanged. CK-TypeScript,
+**Check:** no `TypeScriptAspectConfiguration`, `TypeScriptBinPathAspectConfiguration`, `PascalCase`, `DeferFileSave`,
+`ITSCodeGeneratorFactory`, TypeScript `ContextBoundDelegationAttribute` nor CK.Cris.TypeScript reference is left; the engine runs and the `ck-gen` of the clients is unchanged. CK-TypeScript,
 CK-TS-Angular, CK-Cris-TypeScript, CK-Ng-SiteMap, CK-Observable-Domain and CK-Ng-User-UserProfile are migrated this
 way.
 
@@ -3528,4 +3606,5 @@ way.
 42. No `TypeScriptAspectConfiguration`, `TypeScriptBinPathAspectConfiguration`, `PascalCase`, `DeferFileSave` nor
     CK.Cris.TypeScript reference is left; a test that generates TypeScript declares its client and sets the keys of
     the client's model on the section that `EnsureTypeScriptConfigurationAspect` returns; a TypeScript code generator
-    reads `Configuration` (U42).
+    reads `Configuration`; a global generator is added by an engine handler; a TypeScript attribute implementation has
+    no constructor and carries `[ReaDI]` when it is a package specialization or an extension (U42).
