@@ -1,4 +1,5 @@
 <CK MinCKliVersion="0.26.0" LockPrefix="refs/ckli-locks">
+  <Reference Url="https://github.com/CK-Build/CKli-Stack" DefaultClone="false" />
   <Plugins CompileMode="Release">
     <BranchModel Root="stable">
       <Explo Name="explo/uc-fixes" Link="Full" Parent="stable" />
@@ -271,5 +272,4 @@
     <Repository Url="https://github.com/signature-opensource/CK-TS-AspNet" />
   </Folder>
   <Repository Url="https://github.com/signature-opensource/CK-Configurator" />
-  <Reference Url="https://github.com/CK-Build/CKli-Stack" />
 </CK>
