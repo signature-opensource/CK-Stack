@@ -271,4 +271,5 @@
     <Repository Url="https://github.com/signature-opensource/CK-TS-AspNet" />
   </Folder>
   <Repository Url="https://github.com/signature-opensource/CK-Configurator" />
+  <Reference Url="https://github.com/CK-Build/CKli-Stack" />
 </CK>
