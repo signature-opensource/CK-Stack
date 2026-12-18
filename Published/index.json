@@ -10,6 +10,7 @@
       "2026.12.11--ci.0"
     ],
     "explo/configurator": [
+      "2026.12.18-0.configurator",
       "2026.12.16-0.configurator",
       "2026.12.14-0.configurator"
     ],
