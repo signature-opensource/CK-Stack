@@ -18,11 +18,16 @@ public bool Analyze( IActivityMonitor monitor, Type type ) { ... }
 
 - **The monitor goes from method to method**, private helpers included: a helper class that is created for one call (a
   resolver, a visitor, a state) receives it in each method, like the others.
-- **Only a root of actions creates a monitor**: an entry point (`Main`, a tool's command), an agent (below), or a
-  callback of a framework that gives none (a `PostConfigure`, an `IXmlEncryptor`). A helper that creates its own monitor
-  to call a method that wants one is the same mistake as a kept monitor: its logs are lost to its caller, and its errors
-  only reach it as an exception. It takes the monitor as a parameter. A method that only needs the outcome of a parse
-  uses the API that returns it (`IAnalyzer.Parse` returns the first error) rather than a monitor made for the occasion.
+- **Only a root of actions creates a monitor**: an entry point (`Main`, a tool's command) or an agent (below). A helper
+  that creates its own monitor to call a method that wants one is the same mistake as a kept monitor: its logs are lost
+  to its caller, and its errors only reach it as an exception. It takes the monitor as a parameter. A method that only
+  needs the outcome of a parse uses the API that returns it (`IAnalyzer.Parse` returns the first error) rather than a
+  monitor made for the occasion.
+- **A callback of a framework that gives no monitor** (a `PostConfigure`, an `IXmlEncryptor` of the DataProtection)
+  usually logs only a rare event: a failure, or a choice made once per process. It logs on
+  `ActivityMonitor.StaticLogger` (an `IActivityLineEmitter`: lines, no groups), and a failure throws. The methods it calls
+  for these lines take an `IActivityLineEmitter`, which a monitor is too. It creates a monitor only for a real activity,
+  with groups worth reading.
 
 The exceptions are the objects that *are* an activity, or the context of one:
 
@@ -40,7 +45,8 @@ The case: several engine and builder classes written with an agent received the 
 (the type analyzer of the configurator's catalog worker, the frontier compilation of the Cris channels, the lock and
 secret resolvers of the App configuration, `PartyReader`): their methods log on a monitor that the caller can't see,
 and that a second call, from another activity, would share. Others created one for each call: the XML edits of the
-configurator (`XmlFile.Edit`), the reading of the key ring's secret keys (`KeyRingStore`); and its editor service kept
+configurator (`XmlFile.Edit`), the reading of the key ring's secret keys (`KeyRingStore`, whose DataProtection callbacks
+now log the choice of the protection on the static logger and throw on an invalid section); and its editor service kept
 two of its own instead of using the monitor of the command.
 
 ## TypeScript: a root service depends on root services only
