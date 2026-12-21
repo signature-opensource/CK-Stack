@@ -3277,24 +3277,25 @@ Write the frontier once, in a "Defaults" above the remotes. In a central `ckonf.
 ```jsonc
 "Defaults": {
   "App": {
-    "AppIdentity": { "Defaults": { "CrisChannel": { "Frontier": "AllExchangeable" } } }
+    "AppIdentity": { "Defaults": { "CrisChannel": { "Frontier": { "Types": [ "AllExchangeable" ] } } } }
   }
 },
 ```
 
-In the `"AppIdentity"` of one App: `"Defaults": { "CrisChannel": { "Frontier": "AllExchangeable" } }`. "AllExchangeable"
+In the `"AppIdentity"` of one App: `"Defaults": { "CrisChannel": { "Frontier": { "Types": [ "AllExchangeable" ] } } }`. "AllExchangeable"
 is what the channel let in so far: every command that the party accepts from the remote (its exposure, and the System
 for an `[Internal]` one). A remote can be given less:
 
 ```jsonc
 "Remotes": {
-  "Worker": { "CrisChannel": { "Frontier": [ "Acme.IProcessOrderCommand, Acme", "*, Acme.Reports" ] } }
+  "Worker": { "CrisChannel": { "Frontier": { "Types": [ "Acme.IProcessOrderCommand, Acme", "*, Acme.Reports" ] } } }
 }
 ```
 
-A frontier is "AllExchangeable", "None" (no command), the name of a frontier of the App (its `"Cris": { "Frontiers": {
-"Name": ... } }`), an assembly-qualified type, `"*, Assembly"` (the exchangeable types of an assembly but its `[Private]`
-commands and events), a list of them, or `{ "Types": [ ... ], "ExcludedTypes": [ ... ] }` (the exclusions win).
+A frontier is always an object, `{ "Types": [ ... ], "ExcludedTypes": [ ... ] }` (the exclusions win; a single string is
+one entry). An entry is "AllExchangeable", "None" (no command), the name of a frontier of the App (its `"Cris": {
+"Frontiers": { "Name": { "Types": [ ... ] } } }`), an assembly-qualified type, or `"*, Assembly"` (the exchangeable types
+of an assembly but its `[Private]` commands and events).
 
 The tests that run their applications with CK.Testing.Engine.AppIdentity.Cris (`RunningApplication`,
 `CreateCrisSenderApplicationAsync`, `CreateCrisListenerApplicationAsync`) have nothing to do: their remotes have
@@ -3302,9 +3303,11 @@ The tests that run their applications with CK.Testing.Engine.AppIdentity.Cris (`
 
 **Behavior:**
 - At build time (and when the configurator saves): a remote, or a remote template, without a frontier is an error
-  ("has the "CrisChannel" without a "Frontier""), so are a frontier that doesn't parse and an unknown name or type. A
-  command named in the frontier of a remote that the party doesn't accept from it is a warning.
-- The build compiles each frontier and burns the name of its filter in its place: the run time reads that name. A remote
+  ("has the "CrisChannel" without a "Frontier""), so are a frontier that isn't an object ("must be an object"), a
+  frontier without "Types", an unknown name or type, and a `"Filter"` written in a `"CrisChannel"`. A command named in
+  the frontier of a remote that the party doesn't accept from it is a warning.
+- The build compiles each frontier and burns the name of its filter next to it, in the `"Filter"` of the same
+  `"CrisChannel"` (written by the build only), and the frontier absent: the run time reads that name. A remote
   declared at run time (an instance of a fleet, an enlisted party) has the frontier of its template or of a "Defaults"
   above it; a remote without a compiled frontier is refused (an error, no channel).
 - What a remote sends is read with its frontier: a command outside it can't be read ("Unable to read the command."),
@@ -3549,9 +3552,9 @@ the `TypeFilterName` of the TypeScript clients is gone.
    }
    ```
 
-   The syntax is the one of the frontier of a remote (U41): "AllExchangeable" (every public command of the App), "None"
-   (no command: the protocol only), the name of a frontier of the App, an assembly-qualified type, `"*, Assembly"`, a
-   list of them, or `{ "Types": [ ... ], "ExcludedTypes": [ ... ] }`. A client sends the public commands only: an
+   The syntax is the one of the frontier of a remote (U41): an object, `{ "Types": [ ... ], "ExcludedTypes": [ ... ] }`,
+   whose entries are "AllExchangeable" (every public command of the App), "None" (no command: the protocol only), the
+   name of a frontier of the App, an assembly-qualified type, or `"*, Assembly"`. A client sends the public commands only: an
    `[Internal]` command named in its frontier is an error (a glob skips them). Start with the assemblies of the commands
    in its previous `ck-gen` (`ck-gen/CK/...`): the build lists the commands that its packages need and that are missing.
    The remote login callback (`IRemoteLoginCallbackCommand`) is built by its endpoint: exclude it from a glob of
@@ -3562,7 +3565,7 @@ the `TypeFilterName` of the TypeScript clients is gone.
    `"CK.Sample.Front.IFrontInfoQCommand, Auth3.Front.App"`:
 
    ```jsonc
-   "Cris": { "Frontier": "CK.Sample.Front.IFrontInfoQCommand, Auth3.Front.App" }
+   "Cris": { "Frontier": { "Types": [ "CK.Sample.Front.IFrontInfoQCommand, Auth3.Front.App" ] } }
    ```
 
 3. **Remove the `"TypeFilterName"` of a "TypeScript" section:** the filter of a client is `"Client:{Name}"`
@@ -3598,10 +3601,10 @@ the `TypeFilterName` of the TypeScript clients is gone.
   "AllExchangeable" is a warning ("Name the commands that it sends").
 - The engine compiles each frontier (CK.Cris.AspNet.Engine) into the type set of its client: its public commands and
   their types, and the protocol of "/.cris" (`ICrisCallResult`, `ICrisResultError`, `IAmbientValues`,
-  `IAmbientValuesCollectCommand`, and `UserMessageLevel` when a package registers it). It burns the name of its filter
-  in its place. The TypeScript of the client is this
+  `IAmbientValuesCollectCommand`, and `UserMessageLevel` when a package registers it), whose filter is
+  `"Client:{Name}"`, and burns the frontier absent. The TypeScript of the client is this
   set: a type that a package registers outside it is an error ("The Poco type '...' is registered by ... but it is not
-  in the Cris frontier of the client '...'. Add "*, Assembly" (or the type) to the "Cris:Frontier" of the client ...").
+  in the Cris frontier of the client '...'. Add "*, Assembly" (or the type) to the "Cris:Frontier:Types" of the client ...").
 - At run time, "/.cris" and "/.cris/auth" read a request with the filter of its client: a missing `TypeFilterName`, or
   one that is not the filter of a client, is a 400 Bad Request ("/.cris/auth" also accepts "AllExchangeable", that the
   .NET senders name); a command outside the frontier of the client can't be read. "/.cris/net" (the .NET clients) and
@@ -3702,12 +3705,13 @@ name `"Client:{Name}"`; the `architecture.md` of a host that serves "/.cris" has
 40. The payload of every "Oidc" login provider implements `IOidcLoginPayload` (U40).
 41. Every builder or test project whose App has the Cris channel references CK.AppIdentity.Cris.Engine (directly or
     through a testing package), and every remote of such an App has a frontier, usually `"AppIdentity": { "Defaults": {
-    "CrisChannel": { "Frontier": "AllExchangeable" } } }` in the defaults of the Apps (U41).
+    "CrisChannel": { "Frontier": { "Types": [ "AllExchangeable" ] } } } }` in the defaults of the Apps, and no
+    `"CrisChannel"` has a `"Filter"` (U41).
 42. No `TypeScriptAspectConfiguration`, `TypeScriptBinPathAspectConfiguration`, `PascalCase`, `DeferFileSave` nor
     CK.Cris.TypeScript reference is left; a test that generates TypeScript declares its client and sets the keys of
     the client's model on the section that `EnsureTypeScriptConfigurationAspect` returns; a TypeScript code generator
     reads `Configuration`; a global generator is added by an engine handler; a TypeScript attribute implementation has
     no constructor and carries `[ReaDI]` when it is a package specialization or an extension (U42).
-43. Every client of an App that has CK.Cris.AspNet has a `"Cris": { "Frontier": ... }` (`EnsureCrisFrontier` in a
+43. Every client of an App that has CK.Cris.AspNet has a `"Cris": { "Frontier": { "Types": [ ... ] } }` (`EnsureCrisFrontier` in a
     test), no `"TypeFilterName"` is left in a "TypeScript" section, and the raw requests to "/.cris" name the filter of
     their client, `"Client:{Name}"` (U43).
