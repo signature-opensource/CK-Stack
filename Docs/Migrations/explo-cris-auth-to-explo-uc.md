@@ -3664,6 +3664,10 @@ with the same TypeScript settings (`Folder`, `FileName`, `TypeName`, `SameFolder
   exclusions.
 - On a type that is not a TypeScript package, `[RegisterTypeScriptType<X>]` is an `[AlsoRegisterType<X>]`: its
   TypeScript settings are ignored, as before.
+- Every Poco-compliant target is registered, a basic type too: `RawCrisReceiver`'s
+  `[AlsoRegisterType<..., NormalizedCultureInfo, ...>]` (meant for its services) puts `NormalizedCultureInfo` in the Poco
+  type system, and the generated `CTSType.ts` of every Cris client imports it (its `codeDefault` is created on first
+  use since: `CTSType.ts` can be the first module loaded).
 - The immutable Poco generator (CK.Abstractions) gives a twin to the records of the assembly that an
   `[AlsoRegisterType<...>]` or an `[OptionalAlsoRegisterType<...>]` (or a specialization) reaches, as it did for
   `[RegisterPocoType]`.
