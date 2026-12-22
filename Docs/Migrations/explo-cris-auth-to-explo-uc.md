@@ -15,6 +15,7 @@ The items are in the order a repository applies them:
 - **U42, the TypeScript engine:** its targets are the TypeScript clients, the TypeScript aspect is gone, the TypeScript
   attributes are engine attributes.
 - **U43, the client applications of "/.cris":** each one has a Cris frontier.
+- **U44, the Poco types of `[AlsoRegisterType]`:** `[RegisterPocoType]` is gone, `[RegisterTypeScriptType<T>]`.
 
 Each item has a **Detect** step (what to search for: it is meant to be scripted), the **Do** step, the **Behavior** (what
 changes at build time and at run time) and a **Check**. A new item (nothing to migrate) says it is new: apply it when
@@ -67,6 +68,7 @@ the repository wants the capability.
 | [U41](#u41-the-cris-channel-of-a-remote-has-a-frontier) | The Cris channel of a remote has a frontier: what the remote can make the party execute | Yes (configuration) |
 | [U42](#u42-the-typescript-clients-are-the-targets-the-typescript-aspect-is-gone) | The TypeScript clients are the targets of the TypeScript engine: the TypeScript aspect is gone, CK.Cris.TypeScript is retired, the TypeScript attributes are engine attributes | **Yes** (the tests that generate TypeScript, the TypeScript code generators, the TypeScript package specializations and extensions) |
 | [U43](#u43-a-client-application-has-a-cris-frontier) | A client application has a Cris frontier: what it can send to "/.cris"; the `TypeFilterName` of the TypeScript clients is gone | Yes (configuration, raw requests) |
+| [U44](#u44-registerpocotype-is-gone-alsoregistertypet-registers-the-poco-types) | `[RegisterPocoType]` is gone: `[AlsoRegisterType<T>]` registers the Poco types; `[RegisterTypeScriptType( typeof( T ) )]` becomes `[RegisterTypeScriptType<T>]` | Yes (the attributes) |
 
 ## U1. The renamed and retired packages
 
@@ -234,26 +236,23 @@ in the same namespace `CK.Setup`. It is a product of the engine handlers (CK.Eng
 is created by the collect, the handlers that take it register their types, then it is locked, **before** the legacy
 code generation. The scopes of the engine run (`GenContext`, `AppGenContext`) and the burnt values
 (`CompiledConfigurationBuilder`) are in the package **CK.Engine.Core** (CK-Engine), same namespace.
-`[RegisterPocoType]` and `[ExternalName]` move to CK.Abstractions (same namespace `CK.Core`). The models and the
-applications don't change.
+`[ExternalName]` moves to CK.Abstractions (same namespace `CK.Core`); `[RegisterPocoType]` is gone (U44). The models and
+the applications don't change.
 
 **Detect:** a code generator that registers a type in the `IPocoTypeSystemBuilder` (`Register`, `RegisterOblivious`,
-`SetNotSerializable`, `SetNotExchangeable`) during its `Implement`; a specialization of `RegisterPocoTypeAttribute`;
-`CreateAutomaticServices( alterPocoTypeSystem: ... )`; a package reference to CK.StObj.Model only for
-`[RegisterPocoType]` or `[ExternalName]`.
+`SetNotSerializable`, `SetNotExchangeable`) during its `Implement`; `CreateAutomaticServices( alterPocoTypeSystem: ... )`;
+a package reference to CK.StObj.Model only for `[ExternalName]`.
 
 **Do:**
-- A type to register: `[RegisterPocoType( typeof( T ) )]` on a type of the package (as before), or an engine handler
-  that takes the builder of the App. From CK.Poco.Engine's `RegisterPocoTypeAttributeImpl`:
+- A type to register: `[AlsoRegisterType<T>]` on a type of the package (U44), or an engine handler that takes the
+  builder of the App. From CK.Poco.Engine's `PocoTypeSystemHandler`:
 
   ```csharp
   [ReaDI]
-  public void Register( IActivityMonitor monitor, AppGenContext app, PocoTypeSystemBuilder builder )
+  public void RegisterAlsoTypes( IActivityMonitor monitor, AppGenContext app, PocoTypeSystemBuilder builder )
   ```
 
-- A specialization of `RegisterPocoTypeAttribute` calls `base( type )`: it reaches the same implementation (the
-  attribute is not inherited by the subclasses of the decorated type: `Inherited = false`).
-- `CreateAutomaticServices` has no `alterPocoTypeSystem`: register the types with the attribute.
+- `CreateAutomaticServices` has no `alterPocoTypeSystem`: register the types with `[AlsoRegisterType<T>]`.
 
 **Behavior:**
 - The type system is locked before the legacy code generation: a code generator that registers a type in its
@@ -262,8 +261,7 @@ applications don't change.
 - The support types of the Pocos (`ImplementPocoRequiredSupport`) are computed after every registration: a generated
   `G0.cs` may contain support types that were missing.
 
-**Check:** the engine runs; no code generator registers a Poco type. CK-TypeScript (`RegisterTypeScriptTypeAttribute`)
-is migrated this way.
+**Check:** the engine runs; no code generator registers a Poco type.
 
 ## U4. `[OptionalAlsoRegisterType<T>]`
 
@@ -1653,7 +1651,7 @@ It is new: nothing to migrate, but an application that wants to change a value w
    **CK.AppIdentity.DynamicConfiguration** (CK-AppIdentity-Transport: the changes are kept in the store of the root party);
    in its builder, **CK.Cris.DynamicConfiguration.Engine** (CK-Cris). The application that sends the commands references
    **CK.IO.DynamicConfiguration** (CK-Cris-Abstractions); a client application that sends them registers them
-   (`[RegisterTypeScriptType( typeof( IConfigurePropertyCommand ) )]`, `IGetRunPropertiesQCommand`), as CK-Sample-AspNetAuth's
+   (`[RegisterTypeScriptType<IConfigurePropertyCommand>]`, `IGetRunPropertiesQCommand`), as CK-Sample-AspNetAuth's
    Admin does.
 3. Configure the initial value in the App's `ckonf.jsonc`, by the root key of the singleton (from CK-Sample-AspNetAuth,
    Auth3):
@@ -3575,12 +3573,12 @@ the `TypeFilterName` of the TypeScript clients is gone.
    (`new HttpCrisEndpoint( axios, crisEndpointUrl? )`). A .NET sender is not a client application: CK.Cris.HttpSender
    names "AllExchangeable" on "/.cris/auth" (nothing to do), and a middleware of your own that reads such requests calls
    `CrisAspNetService.HandleRequestAsync( ..., acceptAllExchangeable: true )`.
-5. **A package that registers commands for the TypeScript of its clients** uses `[RegisterTypeScriptType]` (they must
+5. **A package that registers commands for the TypeScript of its clients** uses `[RegisterTypeScriptType<T>]` (U44; they must
    be in the frontier of the client); `[TypeScriptType]` on a Poco only carries its TypeScript settings. From
    CK-Observable-Domain's `ObservableSignalRPackage`:
 
    ```csharp
-   [RegisterTypeScriptType( typeof( ISignalRObservableWatcherStartOrRestartCommand ) )]
+   [RegisterTypeScriptType<ISignalRObservableWatcherStartOrRestartCommand>]
    ```
 
 6. **A test whose App has CK.Cris.AspNet** gives its client a frontier with `EnsureCrisFrontier`
@@ -3614,6 +3612,65 @@ the `TypeFilterName` of the TypeScript clients is gone.
 
 **Check:** no `"TypeFilterName"` is left in a "TypeScript" section; the build has no frontier error; the raw requests
 name `"Client:{Name}"`; the `architecture.md` of a host that serves "/.cris" has "The Cris clients".
+
+## U44. `[RegisterPocoType]` is gone: `[AlsoRegisterType<T>]` registers the Poco types
+
+`[RegisterPocoType( typeof( T ) )]` (CK.Abstractions) is gone: an `[AlsoRegisterType<T>]` (CK.Abstractions, CK-Abstractions,
+namespace `CK.Core`) does what it did. CK.Poco.Engine registers in the Poco type system of an App the `[AlsoRegisterType]`
+targets of the types of the App, and the `[OptionalAlsoRegisterType]` targets that the App contains, that can be Poco
+types: an enum, a record, a collection, a basic type, an IPoco. The other targets (a service, a real object) are not
+concerned.
+
+`AlsoRegisterTypeAttribute<T>` is no longer sealed, and the type cache sees a specialization as an `[AlsoRegisterType<T>]`.
+CK.TypeScript's `[RegisterTypeScriptType( typeof( T ) )]` becomes **`[RegisterTypeScriptType<T>]`**, a specialization
+with the same TypeScript settings (`Folder`, `FileName`, `TypeName`, `SameFolderAs`, `SameFileAs`).
+
+**Detect:** `RegisterPocoType` and `RegisterTypeScriptType(` in the `.cs` files; a class that derives from
+`RegisterPocoTypeAttribute`.
+
+**Do:**
+- `[RegisterPocoType( typeof( X ) )]` becomes `[AlsoRegisterType<X>]` (up to 8 types in one attribute:
+  `[AlsoRegisterType<X, Y>]`). From End-of-Life CK-StObj's `CollectionTests`:
+
+  ```csharp
+  [AlsoRegisterType<List<int>>]
+  [AlsoRegisterType<List<object>>]
+  [AlsoRegisterType<object[]>]
+  ```
+
+  A nullable reference type in a type argument is refused (`[AlsoRegisterType<List<IItem?>>]`: error CS8970, the type
+  "cannot be represented in metadata"): write `[AlsoRegisterType<List<IItem>>]`, the same type at run time (`typeof`
+  erased the `?`).
+
+- `[RegisterTypeScriptType( typeof( X ) )]` becomes `[RegisterTypeScriptType<X>]` (one type per attribute; its settings
+  are named arguments, as before: `[RegisterTypeScriptType<X>( Folder = "..." )]`). From CK-TS-Angular's `ZorroPackage`:
+
+  ```csharp
+  [RegisterTypeScriptType<SimpleUserMessage>]
+  [RegisterTypeScriptType<UserMessageLevel>]
+  ```
+
+  The two replacements are regular expressions: `\[RegisterTypeScriptType\( typeof\( (.+?) \) \)\]` by
+  `[RegisterTypeScriptType<$1>]`, `\[RegisterPocoType\( typeof\( (.+?) \) \)\]` by `[AlsoRegisterType<$1>]`.
+- A specialization of `RegisterPocoTypeAttribute` derives from `AlsoRegisterTypeAttribute<T>` (a generic attribute class:
+  `public sealed class MyRegisterAttribute<T> : AlsoRegisterTypeAttribute<T>`). It is no longer an engine attribute: it
+  has no implementation.
+
+**Behavior:**
+- The target comes with the decorated type in every type set, as any `[AlsoRegisterType]` target: a package whose
+  `[RegisterTypeScriptType<X>]` names a type that a type set excludes (the `"ExcludedTypes"` of an App or of a client) is
+  an error: `Type 'X' is excluded from BinPath '...' (by '...') but '...' requires it (its [AlsoRegisterType<X>], or an
+  attribute that brings it on the type or on one of its members).` `[RegisterPocoType]` registered it whatever the
+  exclusions.
+- On a type that is not a TypeScript package, `[RegisterTypeScriptType<X>]` is an `[AlsoRegisterType<X>]`: its
+  TypeScript settings are ignored, as before.
+- The immutable Poco generator (CK.Abstractions) gives a twin to the records of the assembly that an
+  `[AlsoRegisterType<...>]` or an `[OptionalAlsoRegisterType<...>]` (or a specialization) reaches, as it did for
+  `[RegisterPocoType]`.
+
+**Check:** no `RegisterPocoType` nor `RegisterTypeScriptType(` is left; the engine runs. CK-TS-Angular,
+CK-Cris-TypeScript, CK-Ng-Admin, CK-Ng-User-UserProfile, CK-Observable-Domain, CK-AppHost-Desktop, CK-Configurator and
+CK-Sample-AspNetAuth are migrated this way.
 
 ## The final checklist
 
@@ -3715,3 +3772,5 @@ name `"Client:{Name}"`; the `architecture.md` of a host that serves "/.cris" has
 43. Every client of an App that has CK.Cris.AspNet has a `"Cris": { "Frontier": { "Types": [ ... ] } }` (`EnsureCrisFrontier` in a
     test), no `"TypeFilterName"` is left in a "TypeScript" section, and the raw requests to "/.cris" name the filter of
     their client, `"Client:{Name}"` (U43).
+44. No `RegisterPocoType` is left (an `[AlsoRegisterType<T>]` registers a Poco type) and every `[RegisterTypeScriptType]` is
+    the generic `[RegisterTypeScriptType<T>]` (U44).
