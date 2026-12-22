@@ -17,6 +17,7 @@ The items are in the order a repository applies them:
 - **U43, the client applications of "/.cris":** each one has a Cris frontier.
 - **U44, the Poco types of `[AlsoRegisterType]`:** `[RegisterPocoType]` is gone, `[RegisterTypeScriptType<T>]`.
 - **U45, the spaces:** an Angular package is an `[NgPackage]`; a client has the types of a space through its feature.
+- **U46, the set of a client:** its features are declared by their keys only; its `"Types"` are the types of its spaces.
 
 Each item has a **Detect** step (what to search for: it is meant to be scripted), the **Do** step, the **Behavior** (what
 changes at build time and at run time) and a **Check**. A new item (nothing to migrate) says it is new: apply it when
@@ -71,6 +72,7 @@ the repository wants the capability.
 | [U43](#u43-a-client-application-has-a-cris-frontier) | A client application has a Cris frontier: what it can send to "/.cris"; the `TypeFilterName` of the TypeScript clients is gone | Yes (configuration, raw requests) |
 | [U44](#u44-registerpocotype-is-gone-alsoregistertypet-registers-the-poco-types) | `[RegisterPocoType]` is gone: `[AlsoRegisterType<T>]` registers the Poco types; `[RegisterTypeScriptType( typeof( T ) )]` becomes `[RegisterTypeScriptType<T>]` | Yes (the attributes) |
 | [U45](#u45-the-spaces-an-angular-package-is-an-ngpackage) | The spaces: a type of a space that includes a type of another space must be in it too; an Angular package is an `[NgPackage]`; a client has the types of a space through the feature that declares it | Yes (the Angular packages, the `"Types"` of the clients) |
+| [U46](#u46-the-set-of-a-client-its-features-by-their-keys-the-types-of-its-spaces) | The set of a client: its declared features are its roots (no feature type in its `"Types"`), its `"Types"` are the types of its spaces (and Poco types), `"*, Assembly"` brings the types of its spaces | Yes (the `"Types"` and `"ExcludedTypes"` of the clients) |
 
 ## U1. The renamed and retired packages
 
@@ -3732,7 +3734,7 @@ the engine reports the others (the space rule).
 **Behavior:**
 - The `[TypeScriptPackage]` code generator handles an `[NgPackage]` as a `[TypeScriptPackage]`: nothing changes in the
   generated code.
-- A type in no space is not checked in the `"Types"` of a client (a client feature is still listed there).
+- A type in no space in the `"Types"` of a client: see U46.
 - The configurator's catalog records the space kinds of each type and the space of each client feature (its analysis
   format changes: the packages are analyzed again); the `"Types"` of a client offers the types of its App by space, and
   the packages of an App show their spaces as tags.
@@ -3740,6 +3742,63 @@ the engine reports the others (the space rule).
 **Check:** the engine runs (no space error). CK-Cris-TypeScript, CK-Ng-Admin, CK-Ng-SiteMap, CK-Ng-User-UserProfile,
 CK-Ng-Zorro-Contrib, CK-Observable-Domain, CK-AppHost-Desktop, CK-Configurator and CK-Sample-AspNetAuth are migrated this
 way.
+
+## U46. The set of a client: its features by their keys, the types of its spaces
+
+The type set of a client (`TypeSetConfiguration`, named after the client) is computed from its section:
+
+- **Its declared features are roots.** A key that declares a client feature (`true` or a section, not `false`) brings its
+  type in the set of the client, with the options that it enables (written `true` or a section, or opt-out and not
+  written `false`): `TypeSetConfiguration.DeclaredKeys` (read by the App builder, `ReadDeclaredKeys`), resolved by the
+  engine among the configurable types of the App. They don't restrict the set: a client without `"Types"` still has
+  every package of its App.
+- **Its `"Types"` restrict it**, as before: its packages are the closure of its roots among the packages of its App.
+- **`"*, Assembly"`** in its `"Types"` brings the types of the assembly that are in the spaces of its declared features
+  (`IConfigurableTypeAttribute.Space`, CK.Abstractions, implemented by `PartyClientFeatureAttribute`), and restricts the
+  set; a Poco type of the assembly is not brought (it travels by the frontier). One that brings nothing is a warning.
+- **Its other types** are its written types that are not packages: the services and the real objects of its App are not
+  members of its set (nothing reads them there). TypeScript reads the `[TypeScriptType]` and matches the Poco type name
+  patterns of `"TypeScript:Types"` on the types of the App; the frontier says which Poco types a client exchanges.
+
+The engine of the clients (CK.AppIdentity.PartyClient.Engine) checks the `"Types"` and `"ExcludedTypes"` of a client:
+
+- In `"Types"`: a client feature is redundant, a warning (`... the client feature '...NgAppClientFeature' is a root of
+  the client 'MiniApp' by its key "NgApp": remove it.`); a Poco type is accepted; a type in no space of a client feature
+  (a service, a real object, a party feature, a package in no space) is an error (`... is in no space of a client feature
+  (a service): a client uses the services of its App, its types are the types of the spaces of its features: remove
+  it.`); a type of a space follows U45.
+- In `"ExcludedTypes"`: a service or a real object is an error (`... is not a type of the client '...' (a client uses the
+  services of its App): remove it.`), a Poco type too (`... travels by the frontier of the client '...': exclude it from
+  its frontier.`). A package, a client feature or an option can be excluded; a declared feature that is excluded is an
+  error on its key (`... is not a member of the type set of the client '...': it is excluded (by the client, its party or
+  its App).`).
+
+**Detect:** the `"Types"` and `"ExcludedTypes"` of the clients (`"AppIdentity:Local:PartyClient:{Name}"`) in the
+`ckonf.jsonc` files.
+
+**Do:**
+- Remove the client features from the `"Types"` of a client: their keys declare them. From CK-Sample-AspNetAuth's
+  MiniApp:
+
+  ```jsonc
+  "MiniApp": {
+    "Types": [ "CK.Ng.Cris.AspNet.CrisAspNetPackage, CK.Ng.Cris.AspNet" ],
+    "TypeScript": true, "NgApp": { "DevServerPort": 4201 },
+    "Hosting": true,
+    "Cris": { "Frontier": { "Types": [ "CK.Sample.Front.IFrontInfoQCommand, Auth3.Front.App" ] } }
+  }
+  ```
+
+- Remove the services, real objects and party features from the `"Types"` and `"ExcludedTypes"` of a client; move a Poco
+  type of its `"ExcludedTypes"` to its frontier (the frontier is exactly what is written).
+
+**Behavior:**
+- The configurator reports the same problems, with the fix "RemoveEntry" (the entry is removed from its list); the
+  `"Types"` of a client offers the `"*, Assembly"` of the assemblies that have types in its spaces, and never a client
+  feature.
+- A set without configurable roots (a party, a set of a test) keeps the types of its parent.
+
+**Check:** the engine runs (no warning on the `"Types"` of a client). CK-Sample-AspNetAuth is migrated this way.
 
 ## The final checklist
 
@@ -3844,3 +3903,5 @@ way.
 44. No `RegisterPocoType` is left (an `[AlsoRegisterType<T>]` registers a Poco type) and every `[RegisterTypeScriptType]` is
     the generic `[RegisterTypeScriptType<T>]` (U44).
 45. Every Angular package is an `[NgPackage]` and every client declares the features of the spaces of its `"Types"` (U45).
+46. No client feature, service, real object or party feature is in the `"Types"` of a client, no service, real object or
+    Poco type in its `"ExcludedTypes"` (U46).
