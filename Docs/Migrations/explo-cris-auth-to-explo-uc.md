@@ -16,6 +16,7 @@ The items are in the order a repository applies them:
   attributes are engine attributes.
 - **U43, the client applications of "/.cris":** each one has a Cris frontier.
 - **U44, the Poco types of `[AlsoRegisterType]`:** `[RegisterPocoType]` is gone, `[RegisterTypeScriptType<T>]`.
+- **U45, the spaces:** an Angular package is an `[NgPackage]`; a client has the types of a space through its feature.
 
 Each item has a **Detect** step (what to search for: it is meant to be scripted), the **Do** step, the **Behavior** (what
 changes at build time and at run time) and a **Check**. A new item (nothing to migrate) says it is new: apply it when
@@ -69,6 +70,7 @@ the repository wants the capability.
 | [U42](#u42-the-typescript-clients-are-the-targets-the-typescript-aspect-is-gone) | The TypeScript clients are the targets of the TypeScript engine: the TypeScript aspect is gone, CK.Cris.TypeScript is retired, the TypeScript attributes are engine attributes | **Yes** (the tests that generate TypeScript, the TypeScript code generators, the TypeScript package specializations and extensions) |
 | [U43](#u43-a-client-application-has-a-cris-frontier) | A client application has a Cris frontier: what it can send to "/.cris"; the `TypeFilterName` of the TypeScript clients is gone | Yes (configuration, raw requests) |
 | [U44](#u44-registerpocotype-is-gone-alsoregistertypet-registers-the-poco-types) | `[RegisterPocoType]` is gone: `[AlsoRegisterType<T>]` registers the Poco types; `[RegisterTypeScriptType( typeof( T ) )]` becomes `[RegisterTypeScriptType<T>]` | Yes (the attributes) |
+| [U45](#u45-the-spaces-an-angular-package-is-an-ngpackage) | The spaces: a type of a space that includes a type of another space must be in it too; an Angular package is an `[NgPackage]`; a client has the types of a space through the feature that declares it | Yes (the Angular packages, the `"Types"` of the clients) |
 
 ## U1. The renamed and retired packages
 
@@ -3676,6 +3678,69 @@ with the same TypeScript settings (`Folder`, `FileName`, `TypeName`, `SameFolder
 CK-Cris-TypeScript, CK-Ng-Admin, CK-Ng-User-UserProfile, CK-Observable-Domain, CK-AppHost-Desktop, CK-Configurator and
 CK-Sample-AspNetAuth are migrated this way.
 
+## U45. The spaces: an Angular package is an `[NgPackage]`
+
+A **space** groups the types that a client feature handles: the TypeScript packages for "TypeScript", the Angular
+components, modules and packages for "NgApp". It is a **space kind**: an interface that extends `ISpaceKindAttribute`
+(CK.Abstractions, namespace `CK.Core`) and only space kinds. A type is in a space when one of its own attributes
+implements its space kind; a space kind may extend another one, and a type of the extending space is in both.
+
+- CK.TypeScript: `ITypeScriptSpaceKindAttribute`, extended by `ITypeScriptGroupOrPackageAttribute`: every TypeScript
+  package and group is in the TypeScript space.
+- CK.TS.Angular: `INgAppSpaceKindAttribute` (it extends the TypeScript space kind), implemented by `[NgComponent]`,
+  `[NgModule]`, `[NgProvider]`, `[NgProviderImport]`, `[NgLocales]`, `[NgLocalesImport]` and the new **`[NgPackage]`**
+  (namespace `CK.TS.Angular`): the `[TypeScriptPackage]` of an Angular package.
+- A client feature declares its space: `PartyClientFeatureAttribute.Space` (CK.AppIdentity.PartyClient).
+  `[PartyClientFeature( "TypeScript", Space = typeof( ITypeScriptSpaceKindAttribute ) )]`,
+  `[PartyClientFeature( "NgApp", Space = typeof( INgAppSpaceKindAttribute ) )]`.
+
+Two rules follow, checked by the engines:
+
+- **The space rule** (CK.Engine's type set, for every App): a type of a space that includes a type of another space
+  (its `[Requires]`, `[Children]`, `[Package]` or `[AlsoRegisterType]`, not their optional forms) must be in that space
+  too: `'AcmePackage' includes 'AdminPageComponent' (its [Requires]) that is in the space of INgAppSpaceKindAttribute:
+  'AcmePackage' must be in it too (one of its attributes must implement INgAppSpaceKindAttribute), or must not include
+  it.` A type in no space is free.
+- **The spaces of a client** (CK.AppIdentity.PartyClient.Engine): a type of the `"Types"` of a client that is in a space
+  must be in the spaces of the client's features: `"...:PartyClient:MiniApp:Types": the type '...' is in the space of
+  INgAppSpaceKindAttribute that the declared features of the client 'MiniApp' don't cover: declare "NgApp" or remove
+  it.` A `Space` that is not a space kind is an error too.
+
+**Detect:** the `[TypeScriptPackage]` of the projects that reference CK.TS.Angular (directly or through a package);
+the engine reports the others (the space rule).
+
+**Do:**
+- An Angular package (its resources are Angular code, or it requires an Angular package, component, module or provider)
+  is an `[NgPackage]`: replace `[TypeScriptPackage` by `[NgPackage` and add `using CK.TS.Angular;`. Its arguments are the
+  same (`[NgPackage( IsOptional = true )]`). From CK-Cris-TypeScript's `CrisAspNetPackage` (its providers are Angular
+  code):
+
+  ```csharp
+  [NgPackage]
+  [Requires<AxiosPackage>]
+  [NgProviderImport( "AXIOS, HttpCrisEndpoint" )]
+  [NgProvider( "{ provide: HttpCrisEndpoint, useFactory: () => new HttpCrisEndpoint( inject( AXIOS ) ) }" )]
+  public class CrisAspNetPackage : TypeScriptPackage
+  ```
+
+- A TypeScript package that is not Angular (a package of CK.Cris.AspNet.Authentication, of CK.TS.AspNet.WebSocketChannel,
+  of CK.Observable.SignalRWatcher...) stays a `[TypeScriptPackage]`: it must not require an Angular type.
+- A client whose `"Types"` names a type of a space declares the feature of that space ("TypeScript" for a TypeScript
+  package, "NgApp" for an Angular one). The configurator reports it as the build does, with the fix that declares the
+  feature.
+
+**Behavior:**
+- The `[TypeScriptPackage]` code generator handles an `[NgPackage]` as a `[TypeScriptPackage]`: nothing changes in the
+  generated code.
+- A type in no space is not checked in the `"Types"` of a client (a client feature is still listed there).
+- The configurator's catalog records the space kinds of each type and the space of each client feature (its analysis
+  format changes: the packages are analyzed again); the `"Types"` of a client offers the types of its App by space, and
+  the packages of an App show their spaces as tags.
+
+**Check:** the engine runs (no space error). CK-Cris-TypeScript, CK-Ng-Admin, CK-Ng-SiteMap, CK-Ng-User-UserProfile,
+CK-Ng-Zorro-Contrib, CK-Observable-Domain, CK-AppHost-Desktop, CK-Configurator and CK-Sample-AspNetAuth are migrated this
+way.
+
 ## The final checklist
 
 1. No package reference to a former name of U1 is left (a `CKDEPRECATED` error names it), no `CK.Engine.TypeCollector`
@@ -3778,3 +3843,4 @@ CK-Sample-AspNetAuth are migrated this way.
     their client, `"Client:{Name}"` (U43).
 44. No `RegisterPocoType` is left (an `[AlsoRegisterType<T>]` registers a Poco type) and every `[RegisterTypeScriptType]` is
     the generic `[RegisterTypeScriptType<T>]` (U44).
+45. Every Angular package is an `[NgPackage]` and every client declares the features of the spaces of its `"Types"` (U45).
