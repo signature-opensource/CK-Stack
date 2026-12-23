@@ -3340,7 +3340,7 @@ applied to the whole engine run.
   `TypeScriptGroupOrPackageAttributeImplExtension`, `OnResSpaceAvailable`, a constructor `( IActivityMonitor monitor, ...,
   Type type )` or `( ... attr, Type type )` in an implementation of a TypeScript attribute; a TypeScript attribute that
   derives from `ContextBoundDelegationAttribute`.
-- In a project: a reference to CK.Cris.TypeScript.
+- In a project: a reference to CK.Cris.TypeScript; in a builder or a test project, a reference to CK.Cris.AspNet.Engine.
 
 **Do:**
 1. **The settings of the engine run are keys of each client:** `LibraryVersions`, `IgnoreVersionsBound` and
@@ -3393,6 +3393,11 @@ applied to the whole engine run.
    - CK.Cris.AspNet: the "/.cris" endpoint (`CrisAspNetService`, it brings the feature), without TypeScript;
    - CK.TypeScript.Cris.AspNet: the `HttpCrisEndpoint` (`HttpCrisEndpointGenerator`, it brings the generator and the
      endpoint).
+
+   A builder or a test project references the engines of the models of its App: one that generates the TypeScript of
+   the commands (CK.Ng.Cris.AspNet, CK.Cris.AspNet.Authentication...) references CK.TypeScript.Cris.AspNet.Engine instead
+   of CK.Cris.AspNet.Engine (it brings CK.Cris.AspNet.Engine, CK.TypeScript.Cris.Engine and CK.Cris.PartyClient.Engine).
+   Without it, the build fails with "The models require 3 engine(s) that can't be loaded" and names them.
 
    The last version of CK.Cris.TypeScript is a tombstone: a project that depends on it fails to build (`CKDEPRECATED`). A
    `[assembly: PreserveAssemblyReference( typeof( CK.Cris.TypeScriptCrisCommandGenerator ) )]` still compiles: it
