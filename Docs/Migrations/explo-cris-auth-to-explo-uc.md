@@ -94,7 +94,7 @@ configuration tool can use them), lose "Engine". Five packages are retired.
 | CK.Globalization.StObj (retired) | CK.Globalization.Abstractions (U16) | CK-Globalization-Engine, 4.0.0-0.uc |
 | CK.AppIdentity.Configuration (retired) | CK.AppIdentity.Abstractions (the configuration models of the parties, U22) | CK-AppIdentity, 3.0.0-0.uc |
 | CK.AppIdentity.Hosting (retired) | CK.AppIdentity (the `#Dev` folder; the identity of the host is initialized by the generated code: step 4) | CK-AppIdentity, 3.0.0-0.uc |
-| CK.Cris.TypeScript (retired) | CK.Cris.AspNet (the TypeScript of the commands, U42) | CK-Cris-TypeScript, 5.0.0-0.configurator |
+| CK.Cris.TypeScript (retired) | CK.TypeScript.Cris.AspNet (the TypeScript of the commands over HTTP, U42) | CK-Cris-TypeScript, 5.0.0-0.configurator |
 
 CK.Testing.AppIdentity and CK.Testing.AppIdentity.TransportLayer keep their names (they don't run the engine).
 
@@ -3385,11 +3385,25 @@ applied to the whole engine run.
 
    The Poco types of a client that gets the TypeScript of the Cris commands are its Cris frontier (U43).
 
-3. **CK.Cris.TypeScript is retired (U1):** remove its reference. `TypeScriptCrisCommandGenerator` is in CK.Cris.AspNet,
-   the package of the "/.cris" endpoint, that it brings (`[AlsoRegisterType<CrisAspNetService, CrisClientFeatureDriver>]`).
+3. **CK.Cris.TypeScript is retired (U1):** reference CK.TypeScript.Cris.AspNet instead (CK.Ng.Cris.AspNet does). The
+   Cris clients are four packages of CK-Cris-TypeScript:
+   - CK.Cris.PartyClient: the "Cris" client feature (`CrisClientFeature`, namespace `CK.Cris`), the frontier of a client;
+   - CK.TypeScript.Cris: the TypeScript of the commands (`TypeScriptCrisCommandGenerator`, it brings the feature), without
+     a transport;
+   - CK.Cris.AspNet: the "/.cris" endpoint (`CrisAspNetService`, it brings the feature), without TypeScript;
+   - CK.TypeScript.Cris.AspNet: the `HttpCrisEndpoint` (`HttpCrisEndpointGenerator`, it brings the generator and the
+     endpoint).
+
    The last version of CK.Cris.TypeScript is a tombstone: a project that depends on it fails to build (`CKDEPRECATED`). A
    `[assembly: PreserveAssemblyReference( typeof( CK.Cris.TypeScriptCrisCommandGenerator ) )]` still compiles: it
-   preserves the reference to CK.Cris.AspNet (CK-Observable-Domain's `CK.Observable.SignalRWatcher` keeps it).
+   preserves the reference to CK.TypeScript.Cris. A test that generates the TypeScript of its commands registers
+   `HttpCrisEndpointGenerator` (`CrisAspNetService` alone brings no TypeScript). From CK-Cris-TypeScript's `TypeFilterTests`:
+
+   ```csharp
+   configuration.FirstBinPath.Types.Add( typeof( IPlainFilteredCommand ),
+                                         ...
+                                         typeof( HttpCrisEndpointGenerator ) );
+   ```
 4. **A TypeScript code generator** reads the configuration of its client with `ITypeScriptContextInitializer.Configuration`
    and `TypeScriptContext.Configuration` (`TypeScriptTargetConfiguration`, CK.TypeScript.Engine) instead of
    `BinPathConfiguration`. `TypeScriptRoot.ToIdentifier( name )` is camel case (`TypeScriptRoot.PascalCase` and the static
@@ -3527,19 +3541,20 @@ way.
 ## U43. A client application has a Cris frontier
 
 A client application (a client of the party of an App) sends to the "/.cris" endpoints of its host only what its
-**frontier** lets out: the `"Frontier"` of its `"Cris"` client feature (`CrisClientFeature`, CK.Cris.AspNet,
+**frontier** lets out: the `"Frontier"` of its `"Cris"` client feature (`CrisClientFeature`, CK.Cris.PartyClient,
 CK-Cris-TypeScript). Its requests are read with it: their filter is `"Client:{Name}"`. There is no implicit frontier, and
 the `TypeFilterName` of the TypeScript clients is gone.
 
 **Detect:**
-- In a `ckonf.jsonc` (or a test configuration): a client with `"TypeScript"` in an App that has CK.Cris.AspNet (the
-  "/.cris" endpoint, directly or through a package like CK.Ng.Cris.AspNet), without `"Cris": { "Frontier": ... }`; a
+- In a `ckonf.jsonc` (or a test configuration): a client with `"TypeScript"` in an App that has the TypeScript of the
+  commands (CK.TypeScript.Cris, directly or through a package like CK.TypeScript.Cris.AspNet or CK.Ng.Cris.AspNet), or a
+  client that sends commands to "/.cris" (CK.Cris.AspNet), without `"Cris": { "Frontier": ... }`; a
   `"TypeFilterName"` in a `"TypeScript"` section; a Cris command in the `"Types"` of a client.
 - In code: `TypeFilterName` on `TypeScriptClientConfiguration`, `TypeScriptClientFeature` or
   `TypeScriptTargetConfiguration`; a raw request to "/.cris" or "/.cris/auth" whose `TypeFilterName` is `TypeScript...`
   or missing; in TypeScript, a `new HttpCrisEndpoint( axios, url, typeFilterName )`.
-- In a test: `EnsureTypeScriptConfigurationAspect` or `EnsureTypeScriptClient` whose App has CK.Cris.AspNet, without
-  `EnsureCrisFrontier`.
+- In a test: `EnsureTypeScriptConfigurationAspect` or `EnsureTypeScriptClient` whose App has the TypeScript of the
+  commands, without `EnsureCrisFrontier`.
 
 **Do:**
 1. **Give each client a frontier**, next to its "TypeScript". From the App of the Admin of CK-Sample-AspNetAuth:
@@ -3565,7 +3580,7 @@ the `TypeFilterName` of the TypeScript clients is gone.
    in its previous `ck-gen` (`ck-gen/CK/...`): the build lists the commands that its packages need and that are missing.
    The remote login callback (`IRemoteLoginCallbackCommand`) is built by its endpoint: exclude it from a glob of
    CK.IO.Authentication. A client whose `"Types"` restrict its type set lists the type of the feature, as for its other
-   client features (a key doesn't bring its feature in): `"CK.Cris.AspNet.CrisClientFeature, CK.Cris.AspNet"`.
+   client features (a key doesn't bring its feature in): `"CK.Cris.CrisClientFeature, CK.Cris.PartyClient"`.
 2. **A command in the `"Types"` of a client moves to its frontier:** the frontier brings its types (a Poco listed without
    TypeScript settings is a warning: "it is useless"). From the MiniApp of CK-Sample-AspNetAuth, whose `"Types"` lose
    `"CK.Sample.Front.IFrontInfoQCommand, Auth3.Front.App"`:
@@ -3589,7 +3604,7 @@ the `TypeFilterName` of the TypeScript clients is gone.
    [RegisterTypeScriptType<ISignalRObservableWatcherStartOrRestartCommand>]
    ```
 
-6. **A test whose App has CK.Cris.AspNet** gives its client a frontier with `EnsureCrisFrontier`
+6. **A test whose App has the TypeScript of the commands** gives its client a frontier with `EnsureCrisFrontier`
    (CK.Testing.Engine.TypeScript) on the section that `EnsureTypeScriptConfigurationAspect` returns: without argument,
    "AllExchangeable"; otherwise frontier entries (strings) or types. It removes the Pocos that the `"Types"` of the
    client list without TypeScript settings, and burns the `[Compile]` value as the App builder does. The raw requests
@@ -3601,12 +3616,12 @@ the `TypeFilterName` of the TypeScript clients is gone.
    ```
 
 **Behavior:**
-- At build time (and when the configurator saves): a client of an App that has CK.Cris.AspNet without a frontier is an
-  error (`"...:Cris" has no "Frontier": there is no implicit frontier ...`); so are a frontier that doesn't parse, an
+- At build time (and when the configurator saves): a client that has the "Cris" feature without a frontier is an
+  error, and so is a TypeScript client without the feature in an App that has the TypeScript of the commands (`"...:Cris" has no "Frontier": there is no implicit frontier ...`); so are a frontier that doesn't parse, an
   unknown name or type and a named `[Internal]` command. A client served by its host (`"Hosting"`) with
   "AllExchangeable" is a warning ("Name the commands that it sends").
-- The engine compiles each frontier (CK.Cris.AspNet.Engine) into the type set of its client: its public commands and
-  their types, and the protocol of "/.cris" (`ICrisCallResult`, `ICrisResultError`, `IAmbientValues`,
+- The engine compiles each frontier (CK.Cris.PartyClient.Engine) into the type set of its client: its public commands and
+  their types, and the protocol of a client (`ICrisCallResult`, `ICrisResultError`, `IAmbientValues`,
   `IAmbientValuesCollectCommand`, and `UserMessageLevel` when a package registers it), whose filter is
   `"Client:{Name}"`, and burns the frontier absent. The TypeScript of the client is this
   set: a type that a package registers outside it is an error ("The Poco type '...' is registered by ... but it is not
@@ -3913,7 +3928,8 @@ or `EnsureTypeScriptClient`.
     the client's model on the section that `EnsureTypeScriptConfigurationAspect` returns; a TypeScript code generator
     reads `Configuration`; a global generator is added by an engine handler; a TypeScript attribute implementation has
     no constructor and carries `[ReaDI]` when it is a package specialization or an extension (U42).
-43. Every client of an App that has CK.Cris.AspNet has a `"Cris": { "Frontier": { "Types": [ ... ] } }` (`EnsureCrisFrontier` in a
+43. Every client that sends commands (every TypeScript client of an App that has the TypeScript of the commands) has a
+    `"Cris": { "Frontier": { "Types": [ ... ] } }` (`EnsureCrisFrontier` in a
     test), no `"TypeFilterName"` is left in a "TypeScript" section, and the raw requests to "/.cris" name the filter of
     their client, `"Client:{Name}"` (U43).
 44. No `RegisterPocoType` is left (an `[AlsoRegisterType<T>]` registers a Poco type) and every `[RegisterTypeScriptType]` is
