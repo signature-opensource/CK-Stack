@@ -49,6 +49,20 @@ configurator (`XmlFile.Edit`), the reading of the key ring's secret keys (`KeyRi
 now log the choice of the protection on the static logger and throw on an invalid section); and its editor service kept
 two of its own instead of using the monitor of the command.
 
+## C#: a configuration model has its `[ConfigurationModel]`
+
+**A class that implements `IConfigurationModel` is decorated with `[ConfigurationModel]`, empty when the default options
+suit it.** The interface makes the model, the attribute holds its options: how the `"Defaults"` above its section complete
+it (`DefaultsMode`). A configurable real object and a configurable singleton already have their own attribute.
+
+```csharp
+[ConfigurationModel( Defaults = DefaultsMode.Nearest )]
+public sealed class CrisFrontierConfiguration : IConfigurationModel
+```
+
+The case: a Cris frontier is taken whole from the nearest level that writes it. The engine knew it, the model didn't say
+it, so the tools completed the `"Types"` of a party with the `"ExcludedTypes"` of a `"Defaults"`.
+
 ## TypeScript: a root service depends on root services only
 
 **An Angular service provided at the root (`@Injectable( { providedIn: 'root' } )`) injects only services that are

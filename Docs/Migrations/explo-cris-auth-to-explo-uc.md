@@ -1177,8 +1177,8 @@ README describes every rule.
    `ImmutableConfigurationSection` (its consumer reads it; `[ConfigurationSchema( uri )]` names its JSON Schema: the
    `Kestrel` of the HttpEndpoint). A section whose keys are names (the schemes of an option) is a dictionary property
    (`"Oidc": { "Schemes": { ... } }`), never the model itself. The metadata of a property (CK.Abstractions): its level
-   (`[Compile]`, `[Init]` by default, `[Run]`: U18), `[ConfigurationPerDeployment]` (U9), `[ConfigurationNoDefaults]`
-   (read on its own section only: U22). A secret is a property of type `ConfigurationSecretValue` (U20).
+   (`[Compile]`, `[Init]` by default, `[Run]`: U18), `[ConfigurationPerDeployment]` (U9), `[ConfigurationDefaults]`
+   (its `DefaultsMode`, when it is not the one of its `[ConfigurationModel]`: U22). A secret is a property of type `ConfigurationSecretValue` (U20).
 3. **Receive it: a configurable type has one configuration.** A type that is a model is its own model (a singleton, a
    configurable real object: U15). Otherwise the model is the parameter of its public constructor whose type is a model
    (at most one, and the type then has one public constructor). The option always receives a model: without a section,
@@ -1940,7 +1940,7 @@ in CK.AppIdentity.Abstractions, U1):
    `"Instances"`, `"MaxInstanceCount"`) is an entry of `"Remotes"` or of `"Tenants"` (U33). The keys of a remote that
    start with `$` are refused.
 3. **Move the identity keys out of the `"Defaults"`:** a value of one party (its names, its `Address`, its `PublicUrl`,
-   the instance keys: `[ConfigurationNoDefaults]`) can't come from a `"Defaults"` (an error). A `"Defaults"` is a bag
+   the instance keys: `DefaultsMode.None`) can't come from a `"Defaults"` (an error). A `"Defaults"` is a bag
    that the parties below it pull, feature by feature, key by key: `"AppIdentity:Defaults"` applies to the root's
    `"Local"`, its remotes and its tenants, `"Remotes:Defaults"` to the remotes of its level only.
 4. **Read the models in code** (CK.AppIdentity.Abstractions): `IApplicationIdentityService.Configuration` is the
@@ -2614,7 +2614,10 @@ its options. The type set of a client (`"Types"`, `"ExcludedTypes"`) is `TypeSet
    specializes `ApplicationIdentityFeatureDriver<TModel>` (`GetModel( party )`), the client feature takes it in its
    constructor (`ClientFeatureDriver<T, TModel>`), and it stops reading the section and checking its keys. A setting that
    was "on when its section exists" makes the feature opt-in. A setting that must be configured on
-   each party (a security setting) is `[ConfigurationNoDefaults]` on the property of the model (CK.Abstractions).
+   each party (a security setting) is `[ConfigurationDefaults( DefaultsMode.None )]` on the property, or
+   `[ConfigurationModel( Defaults = DefaultsMode.None )]` on the model when it is the case of most of its properties
+   (CK.Abstractions). A model is always decorated with `[ConfigurationModel]`, empty when the "Defaults" complete it key by
+   key.
 6. **A value read by the build** is a `[Compile]` property of the model of its component (U18). An App builder
    contributor receives the Compile view of the model (its `[Compile]` values, the others at their defaults): of a party
    from the AppIdentity contributor (CK.AppIdentity.Engine),
@@ -2633,7 +2636,7 @@ its options. The type set of a client (`"Types"`, `"ExcludedTypes"`) is `TypeSet
 - **The reading follows `StrictConfigurationMode`** (true unless the environment is `#Dev`): an unknown key of a section
   (a model's, or a component without model) and a value that can't be read (a wrong type, an unknown enum name) are
   errors that fail the setup in strict mode, warnings in `#Dev` (the key keeps its default). A missing required key, a
-  `[ConfigurationNoDefaults]` key in a `"Defaults"` and the errors of a model's `Validate` (a value out of its range) are
+  `DefaultsMode.None` key in a `"Defaults"` and the errors of a model's `Validate` (a value out of its range) are
   errors in every environment. "PartyClient" has a model too: `PartyClientConfiguration` (CK.AppIdentity.PartyClient),
   its clients are its entries (`ClientConfiguration`: a type set and the client features as slots of kind "Client"),
   never in a `"Defaults"`.
