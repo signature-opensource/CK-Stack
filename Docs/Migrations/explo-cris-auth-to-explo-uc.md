@@ -679,8 +679,7 @@ sections (`Logging`, `CK-Monitoring`), or whose `Remotes` name the parties of ea
      after the App alone (`Front.App`).
    - **`"Defaults": { "App": { ... } }`** is merged in each App: an App's own value wins, the objects are merged.
    - **A remote is written in the `"AppIdentity:Remotes"` of its App** (or of a tenant domain of the App), keyed by its
-     party name without its `$` (U22). Each side of a connection is a remote of its own; a remote without its reverse is
-     valid. **A remote whose party name is the one of an App of the solution is that App** (its party name: its key with
+     party name without its `$` (U22). Each side of a connection is a remote of its own. **A remote whose party name is the one of an App of the solution is that App** (its party name: its key with
      `$`, its `"PartyName"` or the party of its `"FullName"`; a fleet by its pattern, U33), unless it writes another
      domain (`"DomainName"`, the domain of its `"FullName"`): then it is another party (an external party, a party
      outside the solution). For a remote that is an App, the build:
@@ -688,6 +687,9 @@ sections (`Logging`, `CK-Monitoring`), or whose `Remotes` name the parties of ea
        domain of its level unless it writes it: the remote `"Acme"` of an App of `Sample` is the App `Customers.$Acme`,
        in `Sample/Customers`);
      - copies the size of a fleet in it (U33);
+     - requires the other side: this App must have the party of the remote (the App, or the tenant domain that declares
+       it, with its `"DomainName"`) in its own `"Remotes"`, a connection between two Apps is declared on both sides (the
+       remotes of an Opened tenant template are not concerned);
      - refuses a remote that names its own App (an App is not a remote of its own parties), and a remote that is an App
        in the central `"Defaults": { "App" }` (every App would have it, the App itself included).
 2. **Move the comments into it.**
