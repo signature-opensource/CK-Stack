@@ -15,6 +15,9 @@ The items are in the order a repository applies them:
 - **U42, the TypeScript engine:** its targets are the TypeScript clients, the TypeScript aspect is gone, the TypeScript
   attributes are engine attributes.
 - **U43, the client applications of "/.cris":** each one has a Cris frontier.
+- **U44, the Poco types of `[AlsoRegisterType]`:** `[RegisterPocoType]` is gone, `[RegisterTypeScriptType<T>]`.
+- **U45, the spaces:** an Angular package is an `[NgPackage]`; a client has the types of a space through its feature.
+- **U46, the set of a client:** its features are declared by their keys only; its `"Types"` are the types of its spaces (packages: a Poco type travels by the frontier); TypeScript settings are code.
 
 Each item has a **Detect** step (what to search for: it is meant to be scripted), the **Do** step, the **Behavior** (what
 changes at build time and at run time) and a **Check**. A new item (nothing to migrate) says it is new: apply it when
@@ -67,6 +70,9 @@ the repository wants the capability.
 | [U41](#u41-the-cris-channel-of-a-remote-has-a-frontier) | The Cris channel of a remote has a frontier: what the remote can make the party execute | Yes (configuration) |
 | [U42](#u42-the-typescript-clients-are-the-targets-the-typescript-aspect-is-gone) | The TypeScript clients are the targets of the TypeScript engine: the TypeScript aspect is gone, CK.Cris.TypeScript is retired, the TypeScript attributes are engine attributes | **Yes** (the tests that generate TypeScript, the TypeScript code generators, the TypeScript package specializations and extensions) |
 | [U43](#u43-a-client-application-has-a-cris-frontier) | A client application has a Cris frontier: what it can send to "/.cris"; the `TypeFilterName` of the TypeScript clients is gone | Yes (configuration, raw requests) |
+| [U44](#u44-registerpocotype-is-gone-alsoregistertypet-registers-the-poco-types) | `[RegisterPocoType]` is gone: `[AlsoRegisterType<T>]` registers the Poco types; `[RegisterTypeScriptType( typeof( T ) )]` becomes `[RegisterTypeScriptType<T>]` | Yes (the attributes) |
+| [U45](#u45-the-spaces-an-angular-package-is-an-ngpackage) | The spaces: a type of a space that includes a type of another space must be in it too; an Angular package is an `[NgPackage]`; a client has the types of a space through the feature that declares it | Yes (the Angular packages, the `"Types"` of the clients) |
+| [U46](#u46-the-set-of-a-client-its-features-by-their-keys-the-types-of-its-spaces) | The set of a client: its declared features are its roots (no feature type in its `"Types"`), its `"Types"` are the types of its spaces (no Poco type), `"*, Assembly"` brings the types of its spaces; no `"TypeScript": { "Types" }` (`[TypeScriptType]`) | Yes (the `"Types"` and `"ExcludedTypes"` of the clients, the TypeScript `"Types"`, the test helpers' types) |
 
 ## U1. The renamed and retired packages
 
@@ -88,7 +94,7 @@ configuration tool can use them), lose "Engine". Five packages are retired.
 | CK.Globalization.StObj (retired) | CK.Globalization.Abstractions (U16) | CK-Globalization-Engine, 4.0.0-0.uc |
 | CK.AppIdentity.Configuration (retired) | CK.AppIdentity.Abstractions (the configuration models of the parties, U22) | CK-AppIdentity, 3.0.0-0.uc |
 | CK.AppIdentity.Hosting (retired) | CK.AppIdentity (the `#Dev` folder; the identity of the host is initialized by the generated code: step 4) | CK-AppIdentity, 3.0.0-0.uc |
-| CK.Cris.TypeScript (retired) | CK.Cris.AspNet (the TypeScript of the commands, U42) | CK-Cris-TypeScript, 5.0.0-0.configurator |
+| CK.Cris.TypeScript (retired) | CK.TypeScript.Cris.AspNet (the TypeScript of the commands over HTTP, U42) | CK-Cris-TypeScript, 5.0.0-0.configurator |
 
 CK.Testing.AppIdentity and CK.Testing.AppIdentity.TransportLayer keep their names (they don't run the engine).
 
@@ -234,26 +240,23 @@ in the same namespace `CK.Setup`. It is a product of the engine handlers (CK.Eng
 is created by the collect, the handlers that take it register their types, then it is locked, **before** the legacy
 code generation. The scopes of the engine run (`GenContext`, `AppGenContext`) and the burnt values
 (`CompiledConfigurationBuilder`) are in the package **CK.Engine.Core** (CK-Engine), same namespace.
-`[RegisterPocoType]` and `[ExternalName]` move to CK.Abstractions (same namespace `CK.Core`). The models and the
-applications don't change.
+`[ExternalName]` moves to CK.Abstractions (same namespace `CK.Core`); `[RegisterPocoType]` is gone (U44). The models and
+the applications don't change.
 
 **Detect:** a code generator that registers a type in the `IPocoTypeSystemBuilder` (`Register`, `RegisterOblivious`,
-`SetNotSerializable`, `SetNotExchangeable`) during its `Implement`; a specialization of `RegisterPocoTypeAttribute`;
-`CreateAutomaticServices( alterPocoTypeSystem: ... )`; a package reference to CK.StObj.Model only for
-`[RegisterPocoType]` or `[ExternalName]`.
+`SetNotSerializable`, `SetNotExchangeable`) during its `Implement`; `CreateAutomaticServices( alterPocoTypeSystem: ... )`;
+a package reference to CK.StObj.Model only for `[ExternalName]`.
 
 **Do:**
-- A type to register: `[RegisterPocoType( typeof( T ) )]` on a type of the package (as before), or an engine handler
-  that takes the builder of the App. From CK.Poco.Engine's `RegisterPocoTypeAttributeImpl`:
+- A type to register: `[AlsoRegisterType<T>]` on a type of the package (U44), or an engine handler that takes the
+  builder of the App. From CK.Poco.Engine's `PocoTypeSystemHandler`:
 
   ```csharp
   [ReaDI]
-  public void Register( IActivityMonitor monitor, AppGenContext app, PocoTypeSystemBuilder builder )
+  public void RegisterAlsoTypes( IActivityMonitor monitor, AppGenContext app, PocoTypeSystemBuilder builder )
   ```
 
-- A specialization of `RegisterPocoTypeAttribute` calls `base( type )`: it reaches the same implementation (the
-  attribute is not inherited by the subclasses of the decorated type: `Inherited = false`).
-- `CreateAutomaticServices` has no `alterPocoTypeSystem`: register the types with the attribute.
+- `CreateAutomaticServices` has no `alterPocoTypeSystem`: register the types with `[AlsoRegisterType<T>]`.
 
 **Behavior:**
 - The type system is locked before the legacy code generation: a code generator that registers a type in its
@@ -262,8 +265,7 @@ applications don't change.
 - The support types of the Pocos (`ImplementPocoRequiredSupport`) are computed after every registration: a generated
   `G0.cs` may contain support types that were missing.
 
-**Check:** the engine runs; no code generator registers a Poco type. CK-TypeScript (`RegisterTypeScriptTypeAttribute`)
-is migrated this way.
+**Check:** the engine runs; no code generator registers a Poco type.
 
 ## U4. `[OptionalAlsoRegisterType<T>]`
 
@@ -448,21 +450,20 @@ one (the generated files of the builders, the configurator, `ckli deps update`):
    `<TypeScript Name="X" ...>` of the BinPath (a client application served by its host) becomes the declared client
    `"AppIdentity:Local:PartyClient:X"` with:
    - **its type set:** the `Types` and `ExcludedTypes` of the `<TypeScript>` become the `"Types"` and `"ExcludedTypes"` of
-     the client (a type is its assembly qualified name; the TypeScript settings of a type go to the `"Types"` of
-     `"TypeScript"`, below: U31). **The types drive:** a client with `"Types"` is restricted to them and to what
+     the client (a type is its assembly qualified name; the TypeScript settings of a type go to its `[TypeScriptType]`:
+     U46). **The types drive:** a client with `"Types"` is restricted to them and to what
      they require, and a key doesn't bring its type in: such a client also lists its client features,
      `"CK.TypeScript.TypeScriptClientFeature, CK.TypeScript"` for `"TypeScript"`,
      `"CK.TS.Angular.NgAppClientFeature, CK.TS.Angular"` for `"NgApp"` and
      `"CK.TypeScript.HostingClientFeature, CK.TS.AspNet.Clients"` for `"Hosting"` (otherwise the build fails: the key names a
      type that is not a member of the set). The TypeScript engine reads the computed set: its TypeScript packages (the
-     listed ones and what they require) and the Pocos it lists; the other listed types (the client features) are not
-     TypeScript types. A client without `"Types"` has all the types of its App;
+     listed ones and what they require); a listed Poco type goes to the frontier of the client (U43, U46), the other
+     listed types (the client features) are not TypeScript types. A client without `"Types"` has all the types of its App;
    - **its TypeScript, `"TypeScript"`** (the "ck-gen" folder of the client, CK.TypeScript: U29): the other attributes of
      the `<TypeScript>` become the keys of its model (`TypeScriptClientConfiguration`, all `[Compile]`: U18):
      `TargetProjectPath`, `DefaultTypeScriptVersion`, `IntegrationMode`, `InstallYarn`, `GitIgnoreCKGenFolder`,
      `AutoInstallJest`, `EnableTSProjectReferences`, `DefaultCulture`, `ActiveCultures` (a string or an array),
-     the list `Barrels` and the TypeScript settings of types
-     (`"Types": [ { "Name": "...", "TypeName": "..." } ]`). Without any of them: `"TypeScript": true`;
+     the list `Barrels`. Without any of them: `"TypeScript": true`;
    - **its framework, `"NgApp"`** (an Angular application, CK.TS.Angular; it requires `"TypeScript"`): its web build, its
      model `NgAppConfiguration` (`[Compile]`). `Kind="DefaultApp"` becomes `"RequestPath": "/"` (an `App` needs nothing:
      its request path is `/{kebab-name}`, `"RequestPath"` sets another one), `DevServerPort` its `"DevServerPort"`.
@@ -1653,7 +1654,7 @@ It is new: nothing to migrate, but an application that wants to change a value w
    **CK.AppIdentity.DynamicConfiguration** (CK-AppIdentity-Transport: the changes are kept in the store of the root party);
    in its builder, **CK.Cris.DynamicConfiguration.Engine** (CK-Cris). The application that sends the commands references
    **CK.IO.DynamicConfiguration** (CK-Cris-Abstractions); a client application that sends them registers them
-   (`[RegisterTypeScriptType( typeof( IConfigurePropertyCommand ) )]`, `IGetRunPropertiesQCommand`), as CK-Sample-AspNetAuth's
+   (`[RegisterTypeScriptType<IConfigurePropertyCommand>]`, `IGetRunPropertiesQCommand`), as CK-Sample-AspNetAuth's
    Admin does.
 3. Configure the initial value in the App's `ckonf.jsonc`, by the root key of the singleton (from CK-Sample-AspNetAuth,
    Auth3):
@@ -2407,8 +2408,8 @@ features of the client carry what the build computed.
 **Detect:**
 - In a `ckonf.jsonc` (or a test configuration): a client with `"NgApp"` and without `"TypeScript"`; a TypeScript key
   (`TargetProjectPath`, `DefaultTypeScriptVersion`, `IntegrationMode`, `InstallYarn`, `GitIgnoreCKGenFolder`,
-  `AutoInstallJest`, `EnableTSProjectReferences`, `DefaultCulture`, `ActiveCultures`, `Barrels`,
-  `Types`) outside a `"TypeScript"` section; a client `"Types"` that lists
+  `AutoInstallJest`, `EnableTSProjectReferences`, `DefaultCulture`, `ActiveCultures`, `Barrels`) outside a
+  `"TypeScript"` section; a client `"Types"` that lists
   `"CK.TS.Angular.NgAppClientFeature, CK.TS.Angular"` without `"CK.TypeScript.TypeScriptClientFeature, CK.TypeScript"`.
 - In code: `ClientInfo`, `ClientDirectory`, `ITypeScriptFramework.Info`, `NgAppClientFeature.Info`,
   `HostingClientFeature.Info`; a test map that adds `typeof( ClientDirectory )`; a test that declares the clients of a
@@ -2585,9 +2586,10 @@ its options. The type set of a client (`"Types"`, `"ExcludedTypes"`) is `TypeSet
    ```
 
    The builders' generated `ckonf.jsonc` and the deployments' `ckonf.merged.json` follow at the next build (commit them).
-2. **A type of `"Types"` is its name:** an object entry of a client becomes its name; the TypeScript settings of the type
-   (`TypeName`, `Folder`, `FileName`, `SameFileAs`, `SameFolderAs`) go to the `"Types"` of `"TypeScript"` (U29):
-   `"TypeScript": { "Types": [ { "Name": "Acme.Thing, Acme", "TypeName": "Thing" } ] }`.
+2. **A type of `"Types"` is its name:** an object entry of a client becomes its name. The TypeScript settings of the
+   type (`TypeName`, `Folder`, `FileName`, `SameFileAs`, `SameFolderAs`) are code: the `[TypeScriptType]` of the type
+   (`[TypeScriptType( TypeName = "Thing" )]`); the configuration has none. A Poco type leaves the `"Types"` of the client
+   (U46).
 3. **Transport's `ListeningAddress` is keyed by transport type** (the address without its prefix): the entries are merged
    along the levels, the nearest winning for a type (as before); `"ListeningTypes"` excludes an inherited one.
 
@@ -3338,29 +3340,33 @@ applied to the whole engine run.
   `TypeScriptGroupOrPackageAttributeImplExtension`, `OnResSpaceAvailable`, a constructor `( IActivityMonitor monitor, ...,
   Type type )` or `( ... attr, Type type )` in an implementation of a TypeScript attribute; a TypeScript attribute that
   derives from `ContextBoundDelegationAttribute`.
-- In a project: a reference to CK.Cris.TypeScript.
+- In a project: a reference to CK.Cris.TypeScript; in a builder or a test project, a reference to CK.Cris.AspNet.Engine.
 
 **Do:**
 1. **The settings of the engine run are keys of each client:** `LibraryVersions`, `IgnoreVersionsBound` and
    `GenerateDocumentation` (true by default) are keys of the "TypeScript" section of a client, with the other ones
    (`TypeScriptClientConfiguration`, all `[Compile]`). `PascalCase` and `DeferFileSave` are gone: the generated names
    are camel case, and the files are saved at the end of the run.
-2. **A test declares a client, not an aspect:** `EnsureTypeScriptConfigurationAspect( targetProjectPath, types )`
+2. **A test declares a client, not an aspect:** `EnsureTypeScriptConfigurationAspect( targetProjectPath, packages )`
    (CK.Testing.Engine.TypeScript) declares a party and its client "Client" in the configuration of the AppContext
-   (`App:AppIdentity:Local:PartyClient:Client`; the type set of the client lists the types) and returns the
-   `JsonObject` of its "TypeScript" section: set the keys of the client's model there. With a client name, it declares
-   another client. `EnsureTypeScriptClient( name, types )` declares a client
-   without setting its target project. The `"App"` section of the configuration of the AppContext holds the client: a
+   (`App:AppIdentity:Local:PartyClient:Client`) and returns the `JsonObject` of its "TypeScript" section: set the keys of
+   the client's model there. With a client name, it declares another client. `EnsureTypeScriptClient( name, packages )`
+   declares a client without setting its target project. The `packages` are TypeScript packages (anything else throws):
+   they are the roots of the client (its `"Types"`) and are added to the BinPath. A test generates what production
+   does: the types that its packages register and its frontier (U43). A Poco type that it needs is in the BinPath and in
+   its frontier (`EnsureCrisFrontier()` lets in all the exchangeable ones) or registered by a test package
+   (`[TypeScriptPackage]`, `[RegisterTypeScriptType<T>]`) added to the BinPath only (added by the helper, it would
+   restrict the packages of the client). The `"App"` section of the configuration of the AppContext holds the client: a
    test that also configures it adds its keys after the helper (assigning `"App"` replaces the client). From
    CK-Ng-User-UserProfile's `UserPasswordLostTests`:
 
    ```csharp
-   var tsConfig = configuration.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath,
-                                                                                  typeof( IGetUserProfileQCommand ),
-                                                                                  typeof( ISendForgotPasswordEmailCommand ),
-                                                                                  typeof( IRecoverPasswordCommand ),
-                                                                                  typeof( IO.User.UserPassword.ISetPasswordCommand ),
-                                                                                  typeof( IUserProfile ) );
+   configuration.FirstBinPath.Types.Add( typeof( IGetUserProfileQCommand ),
+                                         typeof( ISendForgotPasswordEmailCommand ),
+                                         typeof( IRecoverPasswordCommand ),
+                                         typeof( IO.User.UserPassword.ISetPasswordCommand ),
+                                         typeof( IUserProfile ) );
+   var tsConfig = configuration.FirstBinPath.EnsureTypeScriptConfigurationAspect( targetProjectPath ).EnsureCrisFrontier();
 
    tsConfig["ActiveCultures"] = new JsonArray( "fr" );
    // (...)
@@ -3379,11 +3385,30 @@ applied to the whole engine run.
 
    The Poco types of a client that gets the TypeScript of the Cris commands are its Cris frontier (U43).
 
-3. **CK.Cris.TypeScript is retired (U1):** remove its reference. `TypeScriptCrisCommandGenerator` is in CK.Cris.AspNet,
-   the package of the "/.cris" endpoint, that it brings (`[AlsoRegisterType<CrisAspNetService, CrisClientFeatureDriver>]`).
+3. **CK.Cris.TypeScript is retired (U1):** reference CK.TypeScript.Cris.AspNet instead (CK.Ng.Cris.AspNet does). The
+   Cris clients are four packages of CK-Cris-TypeScript:
+   - CK.Cris.PartyClient: the "Cris" client feature (`CrisClientFeature`, namespace `CK.Cris`), the frontier of a client;
+   - CK.TypeScript.Cris: the TypeScript of the commands (`TypeScriptCrisCommandGenerator`, it brings the feature), without
+     a transport;
+   - CK.Cris.AspNet: the "/.cris" endpoint (`CrisAspNetService`, it brings the feature), without TypeScript;
+   - CK.TypeScript.Cris.AspNet: the `HttpCrisEndpoint` (`HttpCrisEndpointGenerator`, it brings the generator and the
+     endpoint).
+
+   A builder or a test project references the engines of the models of its App: one that generates the TypeScript of
+   the commands (CK.Ng.Cris.AspNet, CK.Cris.AspNet.Authentication...) references CK.TypeScript.Cris.AspNet.Engine instead
+   of CK.Cris.AspNet.Engine (it brings CK.Cris.AspNet.Engine, CK.TypeScript.Cris.Engine and CK.Cris.PartyClient.Engine).
+   Without it, the build fails with "The models require 3 engine(s) that can't be loaded" and names them.
+
    The last version of CK.Cris.TypeScript is a tombstone: a project that depends on it fails to build (`CKDEPRECATED`). A
    `[assembly: PreserveAssemblyReference( typeof( CK.Cris.TypeScriptCrisCommandGenerator ) )]` still compiles: it
-   preserves the reference to CK.Cris.AspNet (CK-Observable-Domain's `CK.Observable.SignalRWatcher` keeps it).
+   preserves the reference to CK.TypeScript.Cris. A test that generates the TypeScript of its commands registers
+   `HttpCrisEndpointGenerator` (`CrisAspNetService` alone brings no TypeScript). From CK-Cris-TypeScript's `TypeFilterTests`:
+
+   ```csharp
+   configuration.FirstBinPath.Types.Add( typeof( IPlainFilteredCommand ),
+                                         ...
+                                         typeof( HttpCrisEndpointGenerator ) );
+   ```
 4. **A TypeScript code generator** reads the configuration of its client with `ITypeScriptContextInitializer.Configuration`
    and `TypeScriptContext.Configuration` (`TypeScriptTargetConfiguration`, CK.TypeScript.Engine) instead of
    `BinPathConfiguration`. `TypeScriptRoot.ToIdentifier( name )` is camel case (`TypeScriptRoot.PascalCase` and the static
@@ -3521,19 +3546,20 @@ way.
 ## U43. A client application has a Cris frontier
 
 A client application (a client of the party of an App) sends to the "/.cris" endpoints of its host only what its
-**frontier** lets out: the `"Frontier"` of its `"Cris"` client feature (`CrisClientFeature`, CK.Cris.AspNet,
+**frontier** lets out: the `"Frontier"` of its `"Cris"` client feature (`CrisClientFeature`, CK.Cris.PartyClient,
 CK-Cris-TypeScript). Its requests are read with it: their filter is `"Client:{Name}"`. There is no implicit frontier, and
 the `TypeFilterName` of the TypeScript clients is gone.
 
 **Detect:**
-- In a `ckonf.jsonc` (or a test configuration): a client with `"TypeScript"` in an App that has CK.Cris.AspNet (the
-  "/.cris" endpoint, directly or through a package like CK.Ng.Cris.AspNet), without `"Cris": { "Frontier": ... }`; a
+- In a `ckonf.jsonc` (or a test configuration): a client with `"TypeScript"` in an App that has the TypeScript of the
+  commands (CK.TypeScript.Cris, directly or through a package like CK.TypeScript.Cris.AspNet or CK.Ng.Cris.AspNet), or a
+  client that sends commands to "/.cris" (CK.Cris.AspNet), without `"Cris": { "Frontier": ... }`; a
   `"TypeFilterName"` in a `"TypeScript"` section; a Cris command in the `"Types"` of a client.
 - In code: `TypeFilterName` on `TypeScriptClientConfiguration`, `TypeScriptClientFeature` or
   `TypeScriptTargetConfiguration`; a raw request to "/.cris" or "/.cris/auth" whose `TypeFilterName` is `TypeScript...`
   or missing; in TypeScript, a `new HttpCrisEndpoint( axios, url, typeFilterName )`.
-- In a test: `EnsureTypeScriptConfigurationAspect` or `EnsureTypeScriptClient` whose App has CK.Cris.AspNet, without
-  `EnsureCrisFrontier`.
+- In a test: `EnsureTypeScriptConfigurationAspect` or `EnsureTypeScriptClient` whose App has the TypeScript of the
+  commands, without `EnsureCrisFrontier`.
 
 **Do:**
 1. **Give each client a frontier**, next to its "TypeScript". From the App of the Admin of CK-Sample-AspNetAuth:
@@ -3559,7 +3585,7 @@ the `TypeFilterName` of the TypeScript clients is gone.
    in its previous `ck-gen` (`ck-gen/CK/...`): the build lists the commands that its packages need and that are missing.
    The remote login callback (`IRemoteLoginCallbackCommand`) is built by its endpoint: exclude it from a glob of
    CK.IO.Authentication. A client whose `"Types"` restrict its type set lists the type of the feature, as for its other
-   client features (a key doesn't bring its feature in): `"CK.Cris.AspNet.CrisClientFeature, CK.Cris.AspNet"`.
+   client features (a key doesn't bring its feature in): `"CK.Cris.CrisClientFeature, CK.Cris.PartyClient"`.
 2. **A command in the `"Types"` of a client moves to its frontier:** the frontier brings its types (a Poco listed without
    TypeScript settings is a warning: "it is useless"). From the MiniApp of CK-Sample-AspNetAuth, whose `"Types"` lose
    `"CK.Sample.Front.IFrontInfoQCommand, Auth3.Front.App"`:
@@ -3575,15 +3601,15 @@ the `TypeFilterName` of the TypeScript clients is gone.
    (`new HttpCrisEndpoint( axios, crisEndpointUrl? )`). A .NET sender is not a client application: CK.Cris.HttpSender
    names "AllExchangeable" on "/.cris/auth" (nothing to do), and a middleware of your own that reads such requests calls
    `CrisAspNetService.HandleRequestAsync( ..., acceptAllExchangeable: true )`.
-5. **A package that registers commands for the TypeScript of its clients** uses `[RegisterTypeScriptType]` (they must
+5. **A package that registers commands for the TypeScript of its clients** uses `[RegisterTypeScriptType<T>]` (U44; they must
    be in the frontier of the client); `[TypeScriptType]` on a Poco only carries its TypeScript settings. From
    CK-Observable-Domain's `ObservableSignalRPackage`:
 
    ```csharp
-   [RegisterTypeScriptType( typeof( ISignalRObservableWatcherStartOrRestartCommand ) )]
+   [RegisterTypeScriptType<ISignalRObservableWatcherStartOrRestartCommand>]
    ```
 
-6. **A test whose App has CK.Cris.AspNet** gives its client a frontier with `EnsureCrisFrontier`
+6. **A test whose App has the TypeScript of the commands** gives its client a frontier with `EnsureCrisFrontier`
    (CK.Testing.Engine.TypeScript) on the section that `EnsureTypeScriptConfigurationAspect` returns: without argument,
    "AllExchangeable"; otherwise frontier entries (strings) or types. It removes the Pocos that the `"Types"` of the
    client list without TypeScript settings, and burns the `[Compile]` value as the App builder does. The raw requests
@@ -3595,12 +3621,12 @@ the `TypeFilterName` of the TypeScript clients is gone.
    ```
 
 **Behavior:**
-- At build time (and when the configurator saves): a client of an App that has CK.Cris.AspNet without a frontier is an
-  error (`"...:Cris" has no "Frontier": there is no implicit frontier ...`); so are a frontier that doesn't parse, an
+- At build time (and when the configurator saves): a client that has the "Cris" feature without a frontier is an
+  error, and so is a TypeScript client without the feature in an App that has the TypeScript of the commands (`"...:Cris" has no "Frontier": there is no implicit frontier ...`); so are a frontier that doesn't parse, an
   unknown name or type and a named `[Internal]` command. A client served by its host (`"Hosting"`) with
   "AllExchangeable" is a warning ("Name the commands that it sends").
-- The engine compiles each frontier (CK.Cris.AspNet.Engine) into the type set of its client: its public commands and
-  their types, and the protocol of "/.cris" (`ICrisCallResult`, `ICrisResultError`, `IAmbientValues`,
+- The engine compiles each frontier (CK.Cris.PartyClient.Engine) into the type set of its client: its public commands and
+  their types, and the protocol of a client (`ICrisCallResult`, `ICrisResultError`, `IAmbientValues`,
   `IAmbientValuesCollectCommand`, and `UserMessageLevel` when a package registers it), whose filter is
   `"Client:{Name}"`, and burns the frontier absent. The TypeScript of the client is this
   set: a type that a package registers outside it is an error ("The Poco type '...' is registered by ... but it is not
@@ -3614,6 +3640,201 @@ the `TypeFilterName` of the TypeScript clients is gone.
 
 **Check:** no `"TypeFilterName"` is left in a "TypeScript" section; the build has no frontier error; the raw requests
 name `"Client:{Name}"`; the `architecture.md` of a host that serves "/.cris" has "The Cris clients".
+
+## U44. `[RegisterPocoType]` is gone: `[AlsoRegisterType<T>]` registers the Poco types
+
+`[RegisterPocoType( typeof( T ) )]` (CK.Abstractions) is gone: an `[AlsoRegisterType<T>]` (CK.Abstractions, CK-Abstractions,
+namespace `CK.Core`) does what it did. CK.Poco.Engine registers in the Poco type system of an App the `[AlsoRegisterType]`
+targets of the types of the App, and the `[OptionalAlsoRegisterType]` targets that the App contains, that can be Poco
+types: an enum, a record, a collection, a basic type, an IPoco. The other targets (a service, a real object) are not
+concerned.
+
+`AlsoRegisterTypeAttribute<T>` is no longer sealed, and the type cache sees a specialization as an `[AlsoRegisterType<T>]`.
+CK.TypeScript's `[RegisterTypeScriptType( typeof( T ) )]` becomes **`[RegisterTypeScriptType<T>]`**, a specialization
+with the same TypeScript settings (`Folder`, `FileName`, `TypeName`, `SameFolderAs`, `SameFileAs`).
+
+**Detect:** `RegisterPocoType` and `RegisterTypeScriptType(` in the `.cs` files; a class that derives from
+`RegisterPocoTypeAttribute`.
+
+**Do:**
+- `[RegisterPocoType( typeof( X ) )]` becomes `[AlsoRegisterType<X>]` (up to 8 types in one attribute:
+  `[AlsoRegisterType<X, Y>]`). From End-of-Life CK-StObj's `CollectionTests`:
+
+  ```csharp
+  [AlsoRegisterType<List<int>>]
+  [AlsoRegisterType<List<object>>]
+  [AlsoRegisterType<object[]>]
+  ```
+
+  A nullable reference type in a type argument is refused (`[AlsoRegisterType<List<IItem?>>]`: error CS8970, the type
+  "cannot be represented in metadata"): write `[AlsoRegisterType<List<IItem>>]`, the same type at run time (`typeof`
+  erased the `?`).
+
+- `[RegisterTypeScriptType( typeof( X ) )]` becomes `[RegisterTypeScriptType<X>]` (one type per attribute; its settings
+  are named arguments, as before: `[RegisterTypeScriptType<X>( Folder = "..." )]`). From CK-TS-Angular's `ZorroPackage`:
+
+  ```csharp
+  [RegisterTypeScriptType<SimpleUserMessage>]
+  [RegisterTypeScriptType<UserMessageLevel>]
+  ```
+
+  The two replacements are regular expressions: `\[RegisterTypeScriptType\( typeof\( (.+?) \) \)\]` by
+  `[RegisterTypeScriptType<$1>]`, `\[RegisterPocoType\( typeof\( (.+?) \) \)\]` by `[AlsoRegisterType<$1>]`.
+- A specialization of `RegisterPocoTypeAttribute` derives from `AlsoRegisterTypeAttribute<T>` (a generic attribute class:
+  `public sealed class MyRegisterAttribute<T> : AlsoRegisterTypeAttribute<T>`). It is no longer an engine attribute: it
+  has no implementation.
+
+**Behavior:**
+- The target comes with the decorated type in every type set, as any `[AlsoRegisterType]` target: a package whose
+  `[RegisterTypeScriptType<X>]` names a type that a type set excludes (the `"ExcludedTypes"` of an App or of a client) is
+  an error: `Type 'X' is excluded from BinPath '...' (by '...') but '...' requires it (its [AlsoRegisterType<X>], or an
+  attribute that brings it on the type or on one of its members).` `[RegisterPocoType]` registered it whatever the
+  exclusions.
+- On a type that is not a TypeScript package, `[RegisterTypeScriptType<X>]` is an `[AlsoRegisterType<X>]`: its
+  TypeScript settings are ignored, as before.
+- Every Poco-compliant target is registered, a basic type too: `RawCrisReceiver`'s
+  `[AlsoRegisterType<..., NormalizedCultureInfo, ...>]` (meant for its services) puts `NormalizedCultureInfo` in the Poco
+  type system, and the generated `CTSType.ts` of every Cris client imports it (its `codeDefault` is created on first
+  use since: `CTSType.ts` can be the first module loaded).
+- The immutable Poco generator (CK.Abstractions) gives a twin to the records of the assembly that an
+  `[AlsoRegisterType<...>]` or an `[OptionalAlsoRegisterType<...>]` (or a specialization) reaches, as it did for
+  `[RegisterPocoType]`.
+
+**Check:** no `RegisterPocoType` nor `RegisterTypeScriptType(` is left; the engine runs. CK-TS-Angular,
+CK-Cris-TypeScript, CK-Ng-Admin, CK-Ng-User-UserProfile, CK-Observable-Domain, CK-AppHost-Desktop, CK-Configurator and
+CK-Sample-AspNetAuth are migrated this way.
+
+## U45. The spaces: an Angular package is an `[NgPackage]`
+
+A **space** groups the types that a client feature handles: the TypeScript packages for "TypeScript", the Angular
+components, modules and packages for "NgApp". It is a **space kind**: an interface that extends `ISpaceKindAttribute`
+(CK.Abstractions, namespace `CK.Core`) and only space kinds. A type is in a space when one of its own attributes
+implements its space kind; a space kind may extend another one, and a type of the extending space is in both.
+
+- CK.TypeScript: `ITypeScriptSpaceKindAttribute`, extended by `ITypeScriptGroupOrPackageAttribute`: every TypeScript
+  package and group is in the TypeScript space.
+- CK.TS.Angular: `INgAppSpaceKindAttribute` (it extends the TypeScript space kind), implemented by `[NgComponent]`,
+  `[NgModule]`, `[NgProvider]`, `[NgProviderImport]`, `[NgLocales]`, `[NgLocalesImport]` and the new **`[NgPackage]`**
+  (namespace `CK.TS.Angular`): the `[TypeScriptPackage]` of an Angular package.
+- A client feature declares its space: `PartyClientFeatureAttribute.Space` (CK.AppIdentity.PartyClient).
+  `[PartyClientFeature( "TypeScript", Space = typeof( ITypeScriptSpaceKindAttribute ) )]`,
+  `[PartyClientFeature( "NgApp", Space = typeof( INgAppSpaceKindAttribute ) )]`.
+
+Two rules follow, checked by the engines:
+
+- **The space rule** (CK.Engine's type set, for every App): a type of a space that includes a type of another space
+  (its `[Requires]`, `[Children]`, `[Package]` or `[AlsoRegisterType]`, not their optional forms) must be in that space
+  too: `'AcmePackage' includes 'AdminPageComponent' (its [Requires]) that is in the space of INgAppSpaceKindAttribute:
+  'AcmePackage' must be in it too (one of its attributes must implement INgAppSpaceKindAttribute), or must not include
+  it.` A type in no space is free.
+- **The spaces of a client** (CK.AppIdentity.PartyClient.Engine): a type of the `"Types"` of a client that is in a space
+  must be in the spaces of the client's features: `"...:PartyClient:MiniApp:Types": the type '...' is in the space of
+  INgAppSpaceKindAttribute that the declared features of the client 'MiniApp' don't cover: declare "NgApp" or remove
+  it.` A `Space` that is not a space kind is an error too.
+
+**Detect:** the `[TypeScriptPackage]` of the projects that reference CK.TS.Angular (directly or through a package);
+the engine reports the others (the space rule).
+
+**Do:**
+- An Angular package (its resources are Angular code, or it requires an Angular package, component, module or provider)
+  is an `[NgPackage]`: replace `[TypeScriptPackage` by `[NgPackage` and add `using CK.TS.Angular;`. Its arguments are the
+  same (`[NgPackage( IsOptional = true )]`). From CK-Cris-TypeScript's `CrisAspNetPackage` (its providers are Angular
+  code):
+
+  ```csharp
+  [NgPackage]
+  [Requires<AxiosPackage>]
+  [NgProviderImport( "AXIOS, HttpCrisEndpoint" )]
+  [NgProvider( "{ provide: HttpCrisEndpoint, useFactory: () => new HttpCrisEndpoint( inject( AXIOS ) ) }" )]
+  public class CrisAspNetPackage : TypeScriptPackage
+  ```
+
+- A TypeScript package that is not Angular (a package of CK.Cris.AspNet.Authentication, of CK.TS.AspNet.WebSocketChannel,
+  of CK.Observable.SignalRWatcher...) stays a `[TypeScriptPackage]`: it must not require an Angular type.
+- A client whose `"Types"` names a type of a space declares the feature of that space ("TypeScript" for a TypeScript
+  package, "NgApp" for an Angular one). The configurator reports it as the build does, with the fix that declares the
+  feature.
+
+**Behavior:**
+- The `[TypeScriptPackage]` code generator handles an `[NgPackage]` as a `[TypeScriptPackage]`: nothing changes in the
+  generated code.
+- A type in no space in the `"Types"` of a client: see U46.
+- The configurator's catalog records the space kinds of each type and the space of each client feature (its analysis
+  format changes: the packages are analyzed again); the `"Types"` of a client offers the types of its App by space, and
+  the packages of an App show their spaces as tags.
+
+**Check:** the engine runs (no space error). CK-Cris-TypeScript, CK-Ng-Admin, CK-Ng-SiteMap, CK-Ng-User-UserProfile,
+CK-Ng-Zorro-Contrib, CK-Observable-Domain, CK-AppHost-Desktop, CK-Configurator and CK-Sample-AspNetAuth are migrated this
+way.
+
+## U46. The set of a client: its features by their keys, the types of its spaces
+
+The type set of a client (`TypeSetConfiguration`, named after the client) is computed from its section:
+
+- **Its declared features are roots.** A key that declares a client feature (`true` or a section, not `false`) brings its
+  type in the set of the client, with the options that it enables (written `true` or a section, or opt-out and not
+  written `false`): `TypeSetConfiguration.DeclaredKeys` (read by the App builder, `ReadDeclaredKeys`), resolved by the
+  engine among the configurable types of the App. They don't restrict the set: a client without `"Types"` still has
+  every package of its App.
+- **Its `"Types"` restrict it**, as before: its packages are the closure of its roots among the packages of its App.
+- **`"*, Assembly"`** in its `"Types"` brings the types of the assembly that are in the spaces of its declared features
+  (`IConfigurableTypeAttribute.Space`, CK.Abstractions, implemented by `PartyClientFeatureAttribute`), and restricts the
+  set; a Poco type of the assembly is not brought (it travels by the frontier). One that brings nothing is a warning.
+- **Its other types** are its written types that are not packages: the services and the real objects of its App are not
+  members of its set (nothing reads them there). The `"Types"` of a client are packages: the frontier says which Poco
+  types a client exchanges, a package registers the ones that its code needs (`[RegisterTypeScriptType<T>]`).
+- **TypeScript has no `"Types"`:** `TypeScriptClientConfiguration.Types` is gone, with `TypeScriptTypeConfiguration`
+  and the type name patterns. The TypeScript settings of a type are its `[TypeScriptType]` (the same for every client);
+  a `[RegisterTypeScriptType<T>]` without settings keeps them, one whose settings differ is an error.
+
+The engine of the clients (CK.AppIdentity.PartyClient.Engine) checks the `"Types"` and `"ExcludedTypes"` of a client:
+
+- In `"Types"`: a client feature is redundant, a warning (`... the client feature '...NgAppClientFeature' is a root of
+  the client 'MiniApp' by its key "NgApp": remove it.`); a Poco type is an error (`... the Poco type '...' is not a type
+  of the client '...' (its "Types" are packages): a Poco travels by the frontier of the client (add it to its frontier)
+  or a package of the client registers it: remove it.`); a type in no space of a client feature
+  (a service, a real object, a party feature, a package in no space) is an error (`... is in no space of a client feature
+  (a service): a client uses the services of its App, its types are the types of the spaces of its features: remove
+  it.`); a type of a space follows U45.
+- In `"ExcludedTypes"`: a service or a real object is an error (`... is not a type of the client '...' (a client uses the
+  services of its App): remove it.`), a Poco type too (`... travels by the frontier of the client '...': exclude it from
+  its frontier.`). A package, a client feature or an option can be excluded; a declared feature that is excluded is an
+  error on its key (`... is not a member of the type set of the client '...': it is excluded (by the client, its party or
+  its App).`).
+
+**Detect:** the `"Types"` and `"ExcludedTypes"` of the clients (`"AppIdentity:Local:PartyClient:{Name}"`) in the
+`ckonf.jsonc` files; a `"Types"` in their "TypeScript" section; in code, `TypeScriptTypeConfiguration`,
+`TypeScriptTypeGlobConfiguration` or a type that is not a TypeScript package given to `EnsureTypeScriptConfigurationAspect`
+or `EnsureTypeScriptClient`.
+
+**Do:**
+- Remove the client features from the `"Types"` of a client: their keys declare them. From CK-Sample-AspNetAuth's
+  MiniApp:
+
+  ```jsonc
+  "MiniApp": {
+    "Types": [ "CK.Ng.Cris.AspNet.CrisAspNetPackage, CK.Ng.Cris.AspNet" ],
+    "TypeScript": true, "NgApp": { "DevServerPort": 4201 },
+    "Hosting": true,
+    "Cris": { "Frontier": { "Types": [ "CK.Sample.Front.IFrontInfoQCommand, Auth3.Front.App" ] } }
+  }
+  ```
+
+- Remove the services, real objects and party features from the `"Types"` and `"ExcludedTypes"` of a client; move a Poco
+  type of its `"Types"` or its `"ExcludedTypes"` to its frontier (the frontier is exactly what is written), or, for a
+  client without a frontier, register it by a package of the client (`[RegisterTypeScriptType<T>]`).
+- Remove the `"Types"` of the "TypeScript" section of a client: its settings go to the `[TypeScriptType]` of the type
+  (or of the package's `[RegisterTypeScriptType<T>]`, for a type of another assembly), the types it lists to the
+  frontier or a package.
+- In a test, give only TypeScript packages to `EnsureTypeScriptConfigurationAspect` and `EnsureTypeScriptClient` (U42).
+
+**Behavior:**
+- The configurator reports the same problems, with the fix "RemoveEntry" (the entry is removed from its list); the
+  `"Types"` of a client offers the `"*, Assembly"` of the assemblies that have types in its spaces, and never a client
+  feature.
+- A set without configurable roots (a party, a set of a test) keeps the types of its parent.
+
+**Check:** the engine runs (no warning on the `"Types"` of a client). CK-Sample-AspNetAuth is migrated this way.
 
 ## The final checklist
 
@@ -3712,6 +3933,12 @@ name `"Client:{Name}"`; the `architecture.md` of a host that serves "/.cris" has
     the client's model on the section that `EnsureTypeScriptConfigurationAspect` returns; a TypeScript code generator
     reads `Configuration`; a global generator is added by an engine handler; a TypeScript attribute implementation has
     no constructor and carries `[ReaDI]` when it is a package specialization or an extension (U42).
-43. Every client of an App that has CK.Cris.AspNet has a `"Cris": { "Frontier": { "Types": [ ... ] } }` (`EnsureCrisFrontier` in a
+43. Every client that sends commands (every TypeScript client of an App that has the TypeScript of the commands) has a
+    `"Cris": { "Frontier": { "Types": [ ... ] } }` (`EnsureCrisFrontier` in a
     test), no `"TypeFilterName"` is left in a "TypeScript" section, and the raw requests to "/.cris" name the filter of
     their client, `"Client:{Name}"` (U43).
+44. No `RegisterPocoType` is left (an `[AlsoRegisterType<T>]` registers a Poco type) and every `[RegisterTypeScriptType]` is
+    the generic `[RegisterTypeScriptType<T>]` (U44).
+45. Every Angular package is an `[NgPackage]` and every client declares the features of the spaces of its `"Types"` (U45).
+46. No client feature, service, real object, party feature or Poco type is in the `"Types"` of a client, no service, real
+    object or Poco type in its `"ExcludedTypes"`, no `"Types"` in its "TypeScript" section (U46).
