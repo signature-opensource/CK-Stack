@@ -3570,8 +3570,7 @@ the `TypeFilterName` of the TypeScript clients is gone.
        "TypeScript": true, "NgApp": { "RequestPath": "/", "DevServerPort": 4300 }, "Hosting": true,
        "Cris": {
          "Frontier": {
-           "Types": [ "*, CK.IO.Actor", "*, CK.IO.UserProfile", "*, CK.IO.AppIdentity.Enlistment", ... ],
-           "ExcludedTypes": [ "CK.IO.Authentication.IRemoteLoginCallbackCommand, CK.IO.Authentication" ]
+           "Types": [ "*, CK.IO.Actor", "*, CK.IO.UserProfile", "*, CK.IO.AppIdentity.Enlistment", ... ]
          }
        }
      }
@@ -3583,8 +3582,8 @@ the `TypeFilterName` of the TypeScript clients is gone.
    name of a frontier of the App, an assembly-qualified type, or `"*, Assembly"`. A client sends the public commands only: an
    `[Internal]` command named in its frontier is an error (a glob skips them). Start with the assemblies of the commands
    in its previous `ck-gen` (`ck-gen/CK/...`): the build lists the commands that its packages need and that are missing.
-   The remote login callback (`IRemoteLoginCallbackCommand`) is built by its endpoint: exclude it from a glob of
-   CK.IO.Authentication. A client whose `"Types"` restrict its type set lists the type of the feature, as for its other
+   The remote login callback (`IRemoteLoginCallbackCommand`) is built by its endpoint: it is `[Internal]`, a glob of
+   CK.IO.Authentication skips it. A client whose `"Types"` restrict its type set lists the type of the feature, as for its other
    client features (a key doesn't bring its feature in): `"CK.Cris.CrisClientFeature, CK.Cris.PartyClient"`.
 2. **A command in the `"Types"` of a client moves to its frontier:** the frontier brings its types (a Poco listed without
    TypeScript settings is a warning: "it is useless"). From the MiniApp of CK-Sample-AspNetAuth, whose `"Types"` lose
