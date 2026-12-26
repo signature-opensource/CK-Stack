@@ -1261,8 +1261,8 @@ README describes every rule.
 - **The types of the configuration:** the entry points take an `IConfiguration`; what the reader produces is an
   `ImmutableConfigurationSection` (an opaque property, `ConfigurationSlots.Owner`).
 - **The models of the packages:** "HttpEndpoint" (`HttpEndpointConfiguration`: `Urls`, `Kestrel`, `DefaultEndpoint`)
-  and its options "InProcess" and "ForwardedHeaders"; "AuthCenter" (`AuthCenterConfiguration`: the lifetimes,
-  `CriticalLifetimes`) and its options "Oidc" (`AuthCenterOidcOptionConfiguration`: **its schemes are in
+  and its options "InProcess" and "ForwardedHeaders"; "AuthCenter" (`AuthCenterConfiguration`: the lifetimes
+  of the sessions and of the tokens) and its options "Password" (`AuthCenterPasswordOptionConfiguration`), "Oidc" (`AuthCenterOidcOptionConfiguration`: **its schemes are in
   `"Schemes"`**, each one an `OidcSchemeConfiguration`), "Passkey" (an `"RpName"` without `"RpId"` and an unknown key
   are now errors), "PasswordLost" and "UserInvitation" (U39); "MailSender" (`MailSenderConfiguration`: its `"Default"`)
   and its option "MailKit" (`MailKitOptionConfiguration`: **its senders are in `"Senders"`**, each one a
@@ -2038,7 +2038,7 @@ see U7) or a test configuration (`c["Local:AllowFeatures"]`, `c["Parties:0:Allow
 
 2. **In a test configuration**, a `true` that the test then completes with settings is a conflict (a configuration key
    can't have a value and children): `c["Local:AuthCenter"] = "true"` followed by
-   `c["Local:AuthCenter:CriticalLifetimes:Basic"] = "00:05:00"` throws "Unable to set ... since 'Local:AuthCenter' above
+   `c["Local:AuthCenter:Password:CriticalLifetime"] = "00:05:00"` throws "Unable to set ... since 'Local:AuthCenter' above
    has value 'true'". Write only the settings (the section declares the feature), or clear the value first:
    `c["Local:AuthCenter"] = null;`.
 
