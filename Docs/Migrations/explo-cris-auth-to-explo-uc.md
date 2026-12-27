@@ -464,10 +464,10 @@ one (the generated files of the builders, the configurator, `ckli deps update`):
      `TargetProjectPath`, `DefaultTypeScriptVersion`, `IntegrationMode`, `InstallYarn`, `GitIgnoreCKGenFolder`,
      `AutoInstallJest`, `EnableTSProjectReferences`, `DefaultCulture`, `ActiveCultures` (a string or an array),
      the list `Barrels`. Without any of them: `"TypeScript": true`;
-   - **its framework, `"NgApp"`** (an Angular application, CK.TS.Angular; it requires `"TypeScript"`): its web build, its
+   - **its framework, `"NgApp"`** (an Angular application, CK.TS.Angular; it requires `"TypeScript"`: the client has it, write its key only for its settings): its web build, its
      model `NgAppConfiguration` (`[Compile]`). `Kind="DefaultApp"` becomes `"RequestPath": "/"` (an `App` needs nothing:
      its request path is `/{kebab-name}`, `"RequestPath"` sets another one), `DevServerPort` its `"DevServerPort"`.
-     A client that declares `"NgApp"` without `"TypeScript"` is a build error;
+     `"TypeScript": false` with `"NgApp"` is a build error;
    - **its hosting, `"Hosting"`** (CK.TS.AspNet.Clients): the client is served by its party. `UseDist="true"` becomes its
      `"UseDist": true` (a run time key); the options of the client move into it: `"Hosting": { "StaticFiles": { ... } }`.
      Without them: `"Hosting": true`.
@@ -477,7 +477,7 @@ one (the generated files of the builders, the configurator, `ckli deps update`):
    ```jsonc
    "PartyClient": {
      // The application (the authentication, the profile, the home page), served at "/".
-     "App": { "TypeScript": true, "NgApp": { "RequestPath": "/", "DevServerPort": 4200 }, "Hosting": true },
+     "App": { "NgApp": { "RequestPath": "/", "DevServerPort": 4200 }, "Hosting": true },
      // A client application without authentication, served at "/mini-app/": it sends the IFrontInfoQCommand. It lists
      // its types (the types drive): the Cris client package (and what it requires), not the App's pages, authentication
      // and styles, and its client features (TypeScript, NgApp and Hosting: a key doesn't bring its feature in a restricted set).
@@ -489,13 +489,13 @@ one (the generated files of the builders, the configurator, `ckli deps update`):
          "CK.TS.Angular.NgAppClientFeature, CK.TS.Angular",
          "CK.TypeScript.HostingClientFeature, CK.TS.AspNet.Clients"
        ],
-       "TypeScript": true, "NgApp": { "DevServerPort": 4201 },
+       "NgApp": { "DevServerPort": 4201 },
        "Hosting": true
      }
    }
    ```
 
-   Any other key of a client is an error. A client that no build feature handles (no `"TypeScript"`) is a build error. Two
+   Any other key of a client is an error. A client that no build feature handles (neither `"TypeScript"` nor a feature that requires it) is a build error. Two
    clients at the same request path are an error.
 
 3. **Move the other BinPath settings:**
@@ -2434,7 +2434,7 @@ features of the client carry what the build computed.
    ```jsonc
    "PartyClient": {
      "App": {
-       "TypeScript": true, "NgApp": { "RequestPath": "/", "DevServerPort": 4500 },
+       "NgApp": { "RequestPath": "/", "DevServerPort": 4500 },
        "Hosting": true
      }
    }
@@ -2479,8 +2479,8 @@ features of the client carry what the build computed.
   its `ConfigurationPath` is the path of its "TypeScript" section in the host's configuration,
   `AppIdentity:Local:PartyClient:{Name}:TypeScript`); the engine of "NgApp" (CK.TS.Angular.Engine) completes it from the
   model of "NgApp" (`RequestPath`, `DevServerPort`: the client is then a client application). A client that declares
-  `"NgApp"` without `"TypeScript"` is a build error ("... add "TypeScript": true (or its section) to the client."), as a
-  client with two build features. The request path of "NgApp" starts with a `/`, is `/{kebab-name}` by default and is
+  `"NgApp"` has the `"TypeScript"` that it requires (writing `false` is a build error). A client with two build features
+  is a build error. The request path of "NgApp" starts with a `/`, is `/{kebab-name}` by default and is
   unique among the clients of an App.
 - **The engine writes two values:** the `ProjectPath` of the client (its target project, relative to the host's project
   when it is under it) and its `Facts` (the union of the `[PartyClientFact]` of its selected TypeScript packages), burnt
@@ -2584,7 +2584,7 @@ its options. The type set of a client (`"Types"`, `"ExcludedTypes"`) is `TypeSet
    // Before.
    "App": { "NgApp": true, "Hosting": { "RequestPath": "/", "DevServerPort": 4200 } },
    // After.
-   "App": { "TypeScript": true, "NgApp": { "RequestPath": "/", "DevServerPort": 4200 }, "Hosting": true },
+   "App": { "NgApp": { "RequestPath": "/", "DevServerPort": 4200 }, "Hosting": true },
    ```
 
    The builders' generated `ckonf.jsonc` and the deployments' `ckonf.merged.json` follow at the next build (commit them).
@@ -3572,7 +3572,7 @@ the `TypeFilterName` of the TypeScript clients is gone.
    ```jsonc
    "PartyClient": {
      "App": {
-       "TypeScript": true, "NgApp": { "RequestPath": "/", "DevServerPort": 4300 }, "Hosting": true,
+       "NgApp": { "RequestPath": "/", "DevServerPort": 4300 }, "Hosting": true,
        "Cris": {
          "Frontier": {
            "Types": [ "*, CK.IO.Actor", "*, CK.IO.UserProfile", "*, CK.IO.AppIdentity.Enlistment", ... ]
@@ -3818,7 +3818,7 @@ or `EnsureTypeScriptClient`.
   ```jsonc
   "MiniApp": {
     "Types": [ "CK.Ng.Cris.AspNet.CrisAspNetPackage, CK.Ng.Cris.AspNet" ],
-    "TypeScript": true, "NgApp": { "DevServerPort": 4201 },
+    "NgApp": { "DevServerPort": 4201 },
     "Hosting": true,
     "Cris": { "Frontier": { "Types": [ "CK.Sample.Front.IFrontInfoQCommand, Auth3.Front.App" ] } }
   }
