@@ -1057,10 +1057,10 @@ of `host.Run()`. A host project is a plain executable of the base SDK.
 - With CK.Ng.AppHost.DesktopNgApp, the host is run by `DesktopNgAppRunner` (CK.AppHost.DesktopNgApp): a native window
   (InfiniFrame, tested on Windows only) shows the client whose "NgApp" enables the "DesktopNgApp" option, at
   `app://localhost/`. The window opens with the title and the size of the option (read before the host starts:
-  `PartyClientFeatureDriver.TryFindOptionModels`). The build of the App (CK.AppHost.DesktopNgApp.Engine) checks that
-  the endpoint of the party is in process (`"InProcess": true`, an endpoint with `"Urls"` is then an error); two
-  clients of an App with the option are a build error (the window shows one client). The option requires
-  the "Hosting" feature of its client. The logs of the published application are in
+  `PartyClientFeatureDriver.TryFindOptionModels`). The option requires the "Hosting" feature
+  of its client and the "InProcess" option of the endpoint of the party (`"InProcess": true`, an endpoint with `"Urls"` is
+  then an error): without them, it is a build error. Two clients of an App with the option are a build error (the window
+  shows one client). The logs of the published application are in
   `{LocalApplicationData}/{Domain}-{Party}/Logs`, a failure is shown in the window, closing the window stops the host.
 - A runner of your own specializes `DesktopHostRunner`: `GetWindowSettings( IServiceProvider services )` receives the
   services of the built host (not started).
@@ -2331,10 +2331,12 @@ options itself (`PartyComponentOptionDirectory.TrySelect` followed by `Create`).
   (U31).
 - The name of an option is unique among the options of its owner.
 - **An option can require a configurable type of its level or above** (`[Requires<T>]`, not optional): a party feature
-  for an option of a feature driver or of a client feature (`[Requires<MailSenderFeatureDriver>]`). Outside the options of its owner, the requirement doesn't order it but means "only with it", as
+  for an option of a feature driver or of a client feature (`[Requires<MailSenderFeatureDriver>]`), or an option of a
+  party feature (`[Requires<InProcessHttpEndpointOption>]`). Outside the options of its owner, the requirement doesn't order it but means "only with it", as
   between options: an opt-out option that is not declared is disabled without it (an information is logged), an option
-  enabled explicitly is an error, at run time and, for an explicit option of a party, at build time. An option of
-  a party component can require a feature driver only (the engine refuses another type).
+  enabled explicitly is an error, at run time and at build time. The engine
+  refuses any other required type (an option of a client feature can also require a feature of its client, or an option of
+  one) and the cycles.
 - The engine refuses an `IConfiguration` parameter (or a derived configuration type) and more than one model
   parameter.
 
