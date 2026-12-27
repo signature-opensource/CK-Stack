@@ -552,11 +552,9 @@ one (the generated files of the builders, the configurator, `ckli deps update`):
         },
         "PartyClient": {
           "App": {
-            "TypeScript": true,
             "Hosting": true
           },
           "MiniApp": {
-            "TypeScript": true,
             "Hosting": true
           }
         }
