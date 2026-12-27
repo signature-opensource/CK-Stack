@@ -2234,6 +2234,12 @@ In a test configuration: `c["Parties:0:AutoTrustKey"]` becomes `c["Remotes:<Name
   (KeyManagement and Transport are allowed by default anyway).
 - A setting is looked up as before (the party's own section, then the nearest `"Defaults"`), at its new path. The local
   settings (`RecoveryPublicKey`...) are still read from the `Local` only: one of them in a `"Defaults"` is an error (U31).
+- **A remote that has "AuthCenterRemote" must have "CrisChannel"** (in both modes, `"Anchored": true` too: what is asked
+  to the Authentication Center is sent on the channel of this link). "CrisChannel" is on by default: remove a
+  `"CrisChannel": false` from this remote (a `"Defaults"` that turns it off needs a `"CrisChannel": true` on it).
+  Otherwise the build and the start fail: "'RemoteAuthCenterFeatureDriver' of ... requires 'CrisChannelFeatureDriver'".
+  A test that lists the types adds `typeof( CrisChannelFeatureDriver )`, `typeof( AnchoredKeyDirectory )` and
+  `typeof( PartyRoutedCommandSender )` (CK.AppIdentity.Cris) to `typeof( RemoteAuthCenterFeatureDriver )`.
 - **CngKeyStore** is an option of KeyManagement, enabled by default when CK.AppIdentity.KeyManagement.Cng is referenced
   (as before): `"KeyManagement": { "CngKeyStore": false }` puts the keys of a party in files. Its model is read key by
   key along the `"Defaults"` (U14). An invalid value (an unknown key, a value that is not a boolean) fails the setup
@@ -3896,7 +3902,8 @@ or `EnsureTypeScriptClient`.
     every party component abstraction declares `[IsSingle]` or `[IsMultiple]` (U24).
 25. No `PartyDescriptionFeatureDriver` nor `"PartyDescription"` key is left (U25).
 26. Every key of a party is one of its own keys or a feature: the settings are in the sections of their feature
-    (`"AuthCenterRemote": { "Anchored": true }`, not `Local:AuthCenterParty`) (U26).
+    (`"AuthCenterRemote": { "Anchored": true }`, not `Local:AuthCenterParty`), and no remote with
+    "AuthCenterRemote" turns "CrisChannel" off (U26).
 27. Every option declares its name (`[PartyFeatureOption]`, `[PartyClientFeatureOption]`) and takes its model or
     nothing: no `Initialize`, no `InitializeOptions`, no `IConfiguration` parameter (U27).
 28. No `IPartyClientFactory`, `TypeScriptClient` nor `PartyClient` subclass is left: the clients are bags of client
